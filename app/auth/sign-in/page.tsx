@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Gamepad2, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -12,6 +12,8 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("passwordReset") === "1") setNotice("Your password has been updated. Sign in with your new password."); }, []);
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -43,6 +45,7 @@ export default function SignInPage() {
         <div className="auth-kicker">PLAYER ACCESS / 01</div>
         <h1>Welcome back.</h1>
         <p className="auth-subtitle">Sign in to continue to your competitive home.</p>
+        {notice && <p className="auth-notice" role="status">{notice}</p>}
         <form onSubmit={submit} className="auth-form">
           <label htmlFor="email">Email address</label>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
