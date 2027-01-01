@@ -46,3 +46,6 @@
 @media(max-width:760px){.player-overview{padding-top:22px}.player-overview-heading{align-items:flex-start}.player-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.player-overview-grid{grid-template-columns:1fr}.player-overview-heading h2{font-size:22px}}
 
 .player-directory-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;border:1px solid #f0dce7;background-color:#fff0f6;background-position:center;background-size:cover;color:var(--pink)}
+
+
+.platform-filter-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 12px}.platform-filter-row input,.platform-filter-row select{min-width:0;flex:1 1 190px;border:1px solid #eedce6;border-radius:8px;background:#fffafd;padding:9px 11px;color:#725a6d;font:10px var(--font)}.platform-filter-row span{color:#a18b99;font:8px var(--mono);white-space:nowrap}
