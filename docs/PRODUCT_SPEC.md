@@ -317,14 +317,17 @@ Use foreign keys, unique constraints, indexes and transactions. Store timestamps
 
 ## 10. UX and visual direction
 
-- Premium esports identity, not a generic booking template.
-- Dark graphite/charcoal foundation with restrained cyan/violet accents.
-- Clear typography, high-contrast status indicators and subtle purposeful motion.
-- Mobile-first player experience with short forms and obvious next actions.
-- Dense but readable admin tables with search, filters, bulk actions and quick status updates.
-- Distinct visual treatment for FREE and SUPER CHAT booking types.
-- Distinct status labels for Pending Review, Approved, Upcoming, In Progress, Completed, Rejected and Cancelled.
-- Accessible keyboard interactions, focus states and readable contrast.
+- Premium esports website identity, not a generic SaaS booking template or dashboard-first public site.
+- Deep graphite/near-black foundation, layered charcoal surfaces, magenta/hot-pink signature accent and restrained violet; white/cool-gray typography.
+- Pink is a brand accent, not a full-page fill. Keep the competitive esports identity strong and avoid childish styling.
+- Separate public esports website, player portal and protected admin operations experience.
+- Public homepage prioritizes tournaments, live/upcoming matches, verified results, leaderboards, teams and announcements.
+- Player experience is mobile-first, task-oriented and short-form.
+- Admin experience uses dense readable tables, filters, record timelines and explicit operational controls.
+- Distinct status labels for booking review, match operation, result verification and publication; never combine them into one status.
+- Use dialogs for confirmations, drawers for quick inspection and dedicated pages for complex workflows.
+- Accessible keyboard interactions, focus states, reduced-motion support and readable contrast.
+- Full page inventory, popup policy and workflow details are defined in [UX_WORKFLOW_AUDIT.md](UX_WORKFLOW_AUDIT.md).
 - Provide loading, empty, success, validation and error states for every major workflow.
 
 ## 11. Notifications
