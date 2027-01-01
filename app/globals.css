@@ -25,3 +25,5 @@
 .review-note-field{width:100%;margin:4px 0}.review-note-field textarea{width:100%;min-height:56px;border:1px solid #eedce6;border-radius:8px;background:#fffafd;padding:9px;color:#70566b;font:10px var(--font);resize:vertical}.team-invite-form select:focus,.platform-admin-actions select:focus{outline:2px solid #f4c2d8;outline-offset:1px}
 
 .tournament-winner{display:flex;flex-direction:column;gap:4px;margin-top:13px;padding:11px 12px;border:1px solid #f0c9dc;border-radius:9px;background:linear-gradient(110deg,#fff0f6,#fff9fc)}.tournament-winner span{font:8px var(--mono);letter-spacing:1px;color:#b35b85}.tournament-winner strong{font-size:12px;color:#67445f}.tournament-winner small{font-size:9px;color:#9b8191}
+
+.platform-admin-details select,.platform-form-grid select{width:100%;min-width:0;border:1px solid #eedce6;border-radius:8px;background:#fffafd;color:#70566b;padding:9px 10px;font:10px var(--font)}
