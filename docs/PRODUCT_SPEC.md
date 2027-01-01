@@ -403,3 +403,201 @@ Notifications should be persisted. Delivery channels (in-app, email, Discord or 
 - Admins control match status and result publication.
 - Custom match bookings and formal tournaments are separate product modules.
 - Do not add automatic opponent matching, automatic booking approval, automatic Super Chat ranking, or automatic BOOYAH/result detection unless explicitly requested later.
+
+
+## 16. Dedicated competitive esports system — first-class product
+
+The tournament and competitive esports system is a primary product pillar, not a small extension of custom bookings. The platform must be designed around running real Free Fire competitions from registration through final standings.
+
+### 16.1 Competition types and game modes
+
+Tournament configuration must support:
+- Battle Royale (BR) competitions.
+- Clash Squad (CS) competitions.
+- Solo, Duo and Squad formats for BR where applicable.
+- Configurable team-based formats and roster sizes.
+- Custom competition formats created by authorized admins.
+
+Each tournament defines its own mode, participation type, roster rules, map pool, match count, rounds, registration capacity, schedule and scoring configuration. Do not assume every mode uses the same scoring model.
+
+### 16.2 Tournament lifecycle
+
+Recommended tournament states:
+- DRAFT — admin-only preparation.
+- REGISTRATION_OPEN — players/teams may register.
+- REGISTRATION_CLOSED — no new registrations.
+- CHECK_IN — optional attendance confirmation.
+- LIVE — tournament matches are underway.
+- RESULTS_PENDING — match records are being verified.
+- COMPLETED — final results published.
+- CANCELLED — tournament cancelled by an authorized admin.
+- ARCHIVED — historical read-only state.
+
+Tournament lifecycle is distinct from each individual match lifecycle. Admins can manage these states explicitly; do not auto-complete a tournament just because one match ends.
+
+### 16.3 Registration and roster operations
+
+Player experience:
+- Browse upcoming, live and completed tournaments.
+- Open a tournament detail page with rules, eligibility, format, schedule, prize information (if configured), capacity and registration deadline.
+- Register as an individual or register a team according to tournament rules.
+- See registration status, team roster and published announcements.
+- Withdraw before the configured deadline if withdrawal is enabled.
+
+Admin experience:
+- Review registrations and player/team eligibility.
+- Approve, reject, waitlist or disqualify registrations where configured.
+- Manage slots, seed teams/players, assign groups and lock rosters.
+- Resolve duplicate registrations and roster conflicts.
+- Export participant lists where implemented.
+- Record check-in and no-show state.
+
+Use database constraints and transactions to prevent capacity overruns and duplicate entries.
+
+### 16.4 Tournament structure and match operations
+
+Support configurable structures:
+- Single-stage standings / points table.
+- Multiple rounds.
+- Groups or lobbies.
+- Qualifiers and finals.
+- Knockout brackets for formats where suitable.
+- Multi-match series.
+
+Admins can create rounds, assign participants, schedule matches, set maps/lobbies, publish room credentials, mark attendance, record match completion and advance qualified participants. Structure is selected per tournament; do not force every tournament into a bracket.
+
+Each tournament match should have:
+- Tournament and round/group association.
+- Match number and scheduled time.
+- Mode, map and lobby/room reference.
+- Participating players/teams.
+- Operational status (scheduled, upcoming, in progress, completed, cancelled).
+- Admin-entered player kills, placement and relevant match stats.
+- Team placement/result.
+- Verification state and admin notes.
+- Published/unpublished state.
+
+### 16.5 Kill entry, scoring and verification
+
+Admin enters match data; players cannot directly alter official match stats.
+
+For BR:
+- Record each participant's kills per match.
+- Record placement/rank.
+- Apply the tournament's configured kill points and placement points.
+- Calculate match points, cumulative player points and team points.
+- Support tie-break rules configured for that tournament.
+
+For CS:
+- Record match winner and loser.
+- Record map/round score and series result as applicable.
+- Track player-level kills and other configured statistics when admins have the data.
+- Use CS-specific tournament scoring rather than reusing BR placement scoring.
+
+Scoring configuration must be editable before the tournament starts and versioned. Once official results are published, changing scoring rules must require an explicit admin action, reason and recalculation preview. Preserve prior values and a complete audit trail.
+
+Recommended data validation:
+- No negative kills or impossible placement values.
+- Each player appears only once per match unless the format explicitly allows otherwise.
+- Team roster and match participants must match approved registration/roster state, with admin override logged.
+- Totals must be reproducible from stored match-level source data.
+
+### 16.6 Esports standings and public pages
+
+Public/player-facing tournament pages should include:
+- Tournament overview, mode, format, rules and schedule.
+- Registration status and participant/team list when public.
+- Upcoming and live match schedule.
+- Published room details only when intended for participants.
+- Round-by-round results.
+- Team standings and individual player standings.
+- Kill leaderboard / top fraggers.
+- MVP rankings based on configured criteria.
+- Champion, runner-up and final placements after publication.
+- Tournament history/archive.
+
+Leaderboards must clearly distinguish live/provisional standings from final/verified standings. Show last-updated time and scoring-rule version where useful. Do not expose unpublished admin corrections.
+
+### 16.7 Teams and player identity
+
+Teams are reusable platform entities, but tournament rosters are snapshots/registrations:
+- Team name, tag, logo/avatar, captain and members.
+- Membership roles and invitation lifecycle.
+- Captain-managed roster changes subject to tournament lock rules.
+- Tournament registration stores the roster snapshot so later team edits do not rewrite historical tournament participation.
+- Player profiles aggregate verified stats across tournaments, while tournament-specific stats remain separately viewable.
+
+### 16.8 Esports admin workspace
+
+Provide a dedicated tournament operations area, separate from custom booking management:
+- Tournament creation wizard and configuration.
+- Registration review, waitlist and roster lock.
+- Groups/lobbies/rounds and participant seeding.
+- Match schedule and room credential publishing.
+- Live match control and result entry.
+- Bulk kill/placement entry with validation.
+- Standings preview and recalculation.
+- Result verification and publish/unpublish.
+- Disqualification, no-show and dispute handling.
+- Audit trail for every official result correction.
+
+### 16.9 Tournament acceptance criteria
+
+- Admin can create a BR or CS tournament with configurable participation format and rules.
+- Player can register individually or as a team when permitted.
+- Admin can approve registrations, manage capacity, seed participants and lock rosters.
+- Admin can create rounds/groups and schedule tournament matches.
+- Admin can enter kills and placement for BR and match/series results for CS.
+- Scoring is computed from configurable, versioned rules.
+- Player and team standings update correctly after verified results.
+- Admin can preview, verify and publish results.
+- Public pages clearly distinguish provisional from final standings.
+- Tournament history remains available after completion.
+- Corrections preserve before/after values, reason, actor and timestamp.
+
+## 17. Revised product navigation and information architecture
+
+### Player-facing navigation
+1. Home / Overview.
+2. Tournaments — discover, register, schedules, standings and results.
+3. Custom Matches — request a Free or Super Chat booking and track its admin-managed status.
+4. Teams — roster and invitations.
+5. Leaderboards — tournament standings, kills, MVP and player rankings.
+6. Player Profile — IGN, UID, match history and statistics.
+7. Notifications.
+
+### Admin navigation
+1. Overview.
+2. Esports / Tournaments.
+   - Tournament setup.
+   - Registrations and teams.
+   - Rounds, groups and seeding.
+   - Match schedules and rooms.
+   - Kill entry, scoring and standings.
+   - Result verification and publication.
+3. Custom Match Bookings.
+   - Pending review.
+   - Free and Super Chat requests.
+   - Approved/upcoming/in-progress/completed.
+   - Results and room credentials.
+4. Players and Teams.
+5. Leaderboards and Reports.
+6. Announcements and Notifications.
+7. Admin Roles, Settings and Audit Logs.
+
+The esports/tournament workspace must be visible as a primary admin and player destination. Do not bury it under custom bookings.
+
+## 18. Revised implementation priority
+
+Build the platform in vertical slices, with esports tournament operations treated as a core release path:
+1. Repository foundation, architecture, CI and design system.
+2. Neon schema, authentication, player profiles, roles and authorization.
+3. Tournament core: create/publish tournaments, registration, teams and capacity controls.
+4. Tournament operations: rounds, groups, match schedules and room publishing.
+5. Official stats: BR kills/placement, CS match results, configurable scoring and leaderboards.
+6. Player tournament pages: registration, schedule, standings, results and history.
+7. Custom booking: Free/Super Chat request, manual admin review, scheduling, statuses and outcomes.
+8. Shared admin control center, audit logs, notifications and reports.
+9. Security, concurrency, accessibility, automated tests and deployment hardening.
+
+Custom booking remains an important product pillar, but it must not displace the competitive esports system in architecture, navigation or delivery priority.
