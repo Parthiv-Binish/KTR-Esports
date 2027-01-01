@@ -1,7 +1,7 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sum } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { bookingFormats, customBookings, playerProfiles, userRoles, notifications, matches, matchRoomCredentials, matchResults } from "@/db/schema";
+import { bookingFormats, customBookings, playerProfiles, userRoles, notifications, matches, matchRoomCredentials, matchResults, matchPlayerStats, tournamentMatches } from "@/db/schema";
 import { requireActor, sameOrigin } from "@/lib/access";
 import { newId } from "@/lib/platform-audit";
 export const runtime="nodejs";
@@ -10,8 +10,9 @@ export async function GET(){try{const {actor,response}=await requireActor();if(r
 const [match]=await db.select().from(matches).where(eq(matches.bookingId,booking.id)).limit(1);
 const [credentials]=match?await db.select().from(matchRoomCredentials).where(eq(matchRoomCredentials.matchId,match.id)).limit(1):[];
 const [result]=match?await db.select().from(matchResults).where(eq(matchResults.matchId,match.id)).limit(1):[];
+const [playerStats]=actor!.role==="player"?[]:await db.select({kills:sum(matchPlayerStats.kills),points:sum(matchPlayerStats.totalPoints),matches:count()}).from(matchPlayerStats).innerJoin(tournamentMatches,eq(tournamentMatches.id,matchPlayerStats.tournamentMatchId)).where(and(eq(matchPlayerStats.playerId,booking.userId),eq(matchPlayerStats.verified,true),eq(tournamentMatches.resultPublished,true)));
 const canSeePrivate=actor!.role!=="player";
-return {...booking,...(canSeePrivate?{userId:booking.userId}:{}),match:match??null,credentials:canSeePrivate||credentials?.published?credentials??null:null,result:canSeePrivate||result?.published?result??null:null};
+return {...booking,...(canSeePrivate?{userId:booking.userId,playerStats:{kills:Number(playerStats?.kills??0),points:Number(playerStats?.points??0),matches:Number(playerStats?.matches??0)}}:{}),match:match??null,credentials:canSeePrivate||credentials?.published?credentials??null:null,result:canSeePrivate||result?.published?result??null:null};
 }));
 return Response.json({bookings:enriched,formats});}catch{return Response.json({error:"Unable to load bookings."},{status:503});}}
 export async function POST(request:Request){if(!sameOrigin(request))return Response.json({error:"Cross-origin request blocked."},{status:403});const {actor,response}=await requireActor();if(response)return response;const p=input.safeParse(await request.json().catch(()=>null));if(!p.success)return Response.json({error:"Check the booking details."},{status:400});if(p.data.type==="super_chat"&&!p.data.superChatReference&&!p.data.requestNote)return Response.json({error:"Add the live stream or Super Chat context for admin review."},{status:400});const db=getDb();const [format]=await db.select().from(bookingFormats).where(eq(bookingFormats.id,p.data.formatId)).limit(1);if(!format?.enabled)return Response.json({error:"That match format is unavailable."},{status:400});const [profile]=await db.select().from(playerProfiles).where(eq(playerProfiles.userId,actor!.id)).limit(1);const [booking]=await db.insert(customBookings).values({id:newId(),userId:actor!.id,playerIgn:profile?.freeFireIgn??null,playerUid:profile?.freeFireUid??null,formatId:format.id,type:p.data.type,requestNote:p.data.requestNote??null,superChatReference:p.data.superChatReference??null,preferredAt:p.data.preferredAt?new Date(p.data.preferredAt):null}).returning();await db.insert(notifications).values({id:newId(),userId:actor!.id,title:"Custom room request received",body:"Your "+format.label+" request has been submitted for admin review.",href:"/bookings"});const admins=await db.select({userId:userRoles.userId}).from(userRoles).where(inArray(userRoles.role,["moderator","admin","super_admin"]));if(admins.length)await db.insert(notifications).values(admins.map(a=>({id:newId(),userId:a.userId,title:"New custom room request",body:(profile?.freeFireIgn??actor!.name??"A player")+" submitted a "+format.label+" "+p.data.type.replace("_"," ")+" request.",href:"/admin"})));return Response.json({booking},{status:201});}
