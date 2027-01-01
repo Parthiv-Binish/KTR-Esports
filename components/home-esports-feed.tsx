@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, CalendarDays, Medal, Trophy } from "lucide-react";
 
 type Tournament = { id:string; title:string; mode:string; format:string; description?:string|null; startsAt?:string|null; status:string; registeredCount:number; capacity:number };
-type Player = { playerId:string; name:string; kills:number; points:number };
+type Player = { playerId:string; name:string; kills:number; points:number; matches:number };
 
 const date=(value?:string|null)=>value?new Date(value).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"Date to be announced";
 const label=(value:string)=>value.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
