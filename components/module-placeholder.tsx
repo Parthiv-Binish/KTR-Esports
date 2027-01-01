@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, CircleDashed } from "lucide-react";
+import { ArrowLeft, CircleDashed } from "lucide-react";
 
 type Props = { eyebrow: string; title: string; description: string; status: string; details: string[] };
 
