@@ -1,0 +1,2 @@
+import { ModulePlaceholder } from "@/components/module-placeholder";
+export default function BookingsPage() { return <ModulePlaceholder eyebrow="COMMUNITY / CUSTOM BOOKINGS" title="Custom match bookings" description="Request a Free Fire custom match in your preferred format. Every free or Super Chat-supported request is reviewed and approved manually by an admin." status="ADMIN-APPROVED MATCH REQUESTS" details={["1V1 TO 6V6+", "FREE REQUESTS", "SUPER CHAT CONTEXT", "ADMIN APPROVAL", "BOOYAH · DEFEAT · DRAW"]} />; }
