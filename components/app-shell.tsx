@@ -27,22 +27,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: session } = authClient.useSession();
-  const [role, setRole] = useState<string | null>(null);
+  const [roleState, setRoleState] = useState<{ userId: string; role: string } | null>(null);
   const signedIn = Boolean(session?.user);
+  const userId = session?.user?.id;
 
   useEffect(() => {
     let active = true;
-    if (!signedIn) {
+    if (!signedIn || !userId) {
       return () => { active = false; };
     }
     fetch("/api/me", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
-      .then((payload) => { if (active) setRole(payload?.actor?.role ?? "player"); })
-      .catch(() => { if (active) setRole("player"); });
+       .then((payload) => { if (active) setRoleState({ userId, role: payload?.actor?.role ?? "player" }); })
+      .catch(() => { if (active) setRoleState({ userId, role: "player" }); });
     return () => { active = false; };
-  }, [signedIn, session?.user?.id]);
+  }, [signedIn, userId]);
 
-  const visibleRole = signedIn ? role : null;
+  const visibleRole = roleState?.userId === userId ? roleState.role : null;
   const navigation = [
     ...publicNavigation,
     ...(signedIn ? playerNavigation : []),
