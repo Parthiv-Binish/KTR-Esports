@@ -21,12 +21,17 @@ This roadmap follows the product specification in [PRODUCT_SPEC.md](PRODUCT_SPEC
 The application shell is the first vertical slice, not a completed production platform. All module pages remain intentionally unconnected until their database-backed workflows are implemented.
 
 ## Phase 1 — Database and identity
-- [ ] Provision/connect the approved Neon project.
-- [ ] Create versioned SQL migrations.
-- [ ] Implement authentication.
-- [ ] Implement player, admin and super-admin roles.
-- [ ] Enforce authorization in server-side operations.
-- [ ] Add audit-log foundation.
+- [ ] Select and connect the approved Neon project and development branch.
+- [x] Add Drizzle schema and versioned SQL migration source for player profiles, roles and admin audit records.
+- [x] Add Neon Managed Auth integration scaffold: sign-up, sign-in, sign-out, session middleware and auth API route.
+- [x] Add player profile editor and server-side profile API for display name, Free Fire IGN, UID and bio.
+- [x] New application accounts receive the player role; browser registration cannot request elevated roles.
+- [x] Add server-side role hierarchy helper and admin audit-write utility.
+- [x] Document Neon environment variables, branch setup, trusted domains and migration safety.
+- [ ] Enable Managed Auth on the selected Neon branch and configure trusted origins.
+- [ ] Apply migration to a development branch and verify schema.
+- [ ] Bootstrap the initial super-admin through an owner-controlled operation.
+- [ ] Run sign-up, sign-in, sign-out, session restoration and protected-route tests against the live branch.
 
 ## Phase 2 — Player portal
 - [ ] Player dashboard.
@@ -88,3 +93,7 @@ A phase is not complete merely because its UI exists. It must include:
 - Tests for its critical business rules.
 - Audit events for privileged changes.
 - No mock data in production paths.
+
+
+### Phase 1 delivery note — integration scaffold
+The repository now contains the application-side auth and database integration. It is not live until the owner supplies the intended Neon branch's pooled/direct connection strings, Managed Auth URL and cookie secret. No Neon project was created or modified by this commit. Live authentication and database verification remain open release gates.
