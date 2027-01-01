@@ -49,6 +49,7 @@ export async function PATCH(request: Request) {
       displayName: parsed.data.displayName,
       freeFireIgn: parsed.data.freeFireIgn || null,
       freeFireUid: parsed.data.freeFireUid || null,
+      avatarUrl: parsed.data.avatarUrl || null,
       bio: parsed.data.bio || null,
       updatedAt: new Date(),
     };
