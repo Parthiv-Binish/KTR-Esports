@@ -1,9 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { ArrowUpRight, CalendarDays, Check, CircleAlert, Crown, LoaderCircle, Plus, RefreshCw, ShieldCheck, Swords, Trophy, Users, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, CircleAlert, Crown, LoaderCircle, Plus, RefreshCw, ShieldCheck, Trophy, Users, X } from "lucide-react";
 
 type Kind="tournaments"|"bookings"|"matches"|"leaderboards"|"teams"|"players"|"admin";
+// The API payloads are intentionally flexible across workspace modules.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row=Record<string,any>;
 const titles:Record<Kind,{eyebrow:string;title:string;intro:string}>={
  tournaments:{eyebrow:"COMPETITIVE ESPORTS",title:"Tournament arena",intro:"Discover Free Fire competitions, register as a player or team, and follow official fixtures, verified results and standings."},
@@ -14,6 +16,7 @@ const titles:Record<Kind,{eyebrow:string;title:string;intro:string}>={
  players:{eyebrow:"COMMUNITY DIRECTORY",title:"Meet the players",intro:"Discover player profiles, Free Fire identities and the teams competing in the KTR community."},
  admin:{eyebrow:"KTR OPERATIONS",title:"Admin control room",intro:"Review custom requests, manage tournament operations and publish verified results. Every privileged action is permission-checked and audited."}
 };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const date=(value:any)=>value?new Date(value).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"Not scheduled";
 const stateLabel=(s:string)=>s?.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase())??"—";
 async function api(url:string,body?:unknown){const r=await fetch(url,{method:body?"POST":"GET",headers:body?{"content-type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});const data=await r.json().catch(()=>({error:"Unexpected server response."}));if(!r.ok)throw new Error(data.error||"Request failed.");return data;}
@@ -28,7 +31,6 @@ export function PlatformWorkspace({kind}:{kind:Kind}){
  const [statForms,setStatForms]=useState<Record<string,{playerId:string;kills:string;placement:string;verified:boolean}>>({});
  const [schedule,setSchedule]=useState<Record<string,string>>({});
  const [credentials,setCredentials]=useState<Record<string,{roomId:string;roomPassword:string;published:boolean}>>({});
- const [results,setResults]=useState<Record<string,{outcome:string;published:boolean}>>({});
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{
@@ -43,12 +45,13 @@ export function PlatformWorkspace({kind}:{kind:Kind}){
   }catch(e){setError(e instanceof Error?e.message:"Unable to load this workspace.");}
   finally{setLoading(false);}
  },[kind]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void Promise.resolve().then(()=>load());},[load]);
  const run=async(fn:()=>Promise<unknown>,message:string)=>{setBusy(true);setError("");setSuccess("");try{await fn();setSuccess(message);await load();}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}};
  const submitBooking=(e:FormEvent)=>{e.preventDefault();void run(()=>api("/api/bookings",bookingForm),"Your request has been sent for admin review.");};
  const submitTournament=(e:FormEvent)=>{e.preventDefault();const placementPoints:Record<string,number>={};tournamentForm.placementPoints.split(",").forEach(pair=>{const [k,v]=pair.split(":");if(k&&v&&!Number.isNaN(Number(v)))placementPoints[k.trim()]=Number(v)});void run(()=>api("/api/tournaments",{...tournamentForm,capacity:Number(tournamentForm.capacity),killPoints:Number(tournamentForm.killPoints),placementPoints}),"Tournament saved.");};
  const submitTeam=(e:FormEvent)=>{e.preventDefault();void run(()=>api("/api/teams",teamForm),"Your team has been created.");};
  const isAdmin=!!actor&&["admin","super_admin"].includes(actor.role),isModerator=!!actor&&["moderator","admin","super_admin"].includes(actor.role);
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
  const stat=(label:string,value:any)=> <div className="platform-stat" key={label}><span>{label}</span><strong>{value??0}</strong></div>;
  const panel=(label:string,children:ReactNode,extra?:React.ReactNode)=><section className="platform-panel"><div className="platform-panel-head"><span>{label}</span>{extra}</div>{children}</section>;
  const empty=(message:string)=><div className="platform-empty"><span className="platform-empty-icon"><CircleAlert size={18}/></span><strong>{message}</strong><small>New records will appear here once they are created.</small></div>;

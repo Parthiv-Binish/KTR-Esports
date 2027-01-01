@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { scoringRules, tournamentRegistrations, tournaments } from "@/db/schema";
+import { scoringRules, tournaments } from "@/db/schema";
 import { getActor, requireActor, sameOrigin } from "@/lib/access";
 import { audit, newId } from "@/lib/platform-audit";
 const input=z.object({title:z.string().trim().min(3).max(90),description:z.string().trim().max(1200).optional(),mode:z.enum(["br","cs"]),format:z.enum(["solo","duo","squad","team"]),capacity:z.number().int().min(1).max(500),startsAt:z.string().datetime().optional(),registrationOpenAt:z.string().datetime().optional(),registrationCloseAt:z.string().datetime().optional(),rulesText:z.string().trim().max(5000).optional(),requireApproval:z.boolean().default(false),status:z.enum(["draft","published"]).default("draft"),killPoints:z.number().int().min(0).max(100).default(1),placementPoints:z.record(z.string(),z.number().int().min(0).max(1000)).default({})}).strict();

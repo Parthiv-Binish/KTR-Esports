@@ -28,7 +28,7 @@ export default function HomePage() {
           <div className="visual-ribbon">KANTHARI GAMING · ESPORTS</div>
           <div className="visual-emblem"><div className="emblem-ring"><Crown size={31} strokeWidth={1.4} /></div><strong>KTR<span>.</span></strong><small>PLAY WITH POWER</small></div>
           <div className="visual-bottom"><span>EST. 2027</span><span className="visual-bottom-line" /><span>THE ARENA IS YOURS</span></div>
-          <div className="visual-sticker"><Zap size={13} fill="currentColor" /> LET'S PLAY</div>
+          <div className="visual-sticker"><Zap size={13} fill="currentColor" /> LET&apos;S PLAY</div>
         </div>
       </section>
       <section className="quick-strip" aria-label="Platform highlights">
