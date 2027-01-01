@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
           <Link href="/auth/sign-in" className="auth-submit auth-submit-link">Back to sign in <ArrowRight size={16} /></Link>
         </> : <>
           <h1>Reset your password.</h1>
-          <p className="auth-subtitle">Enter the email linked to your KTR account. We'll send a secure reset link.</p>
+          <p className="auth-subtitle">Enter the email linked to your KTR account. We&apos;ll send a secure reset link.</p>
           <form onSubmit={submit} className="auth-form">
             <label htmlFor="email">Email address</label>
             <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
