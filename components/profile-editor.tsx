@@ -35,7 +35,7 @@ export function ProfileEditor({ initialProfile, role }: { initialProfile: Profil
       <h1>Your player identity.</h1>
       <p className="module-intro">Keep your Free Fire identity accurate. Your IGN and UID will be used across tournament registrations and match records.</p>
       <div className="profile-layout">
-        <section className="profile-summary"><div className="profile-large-avatar"><UserRound size={27} /></div><span className="profile-role"><ShieldCheck size={13} /> {role.toUpperCase().replace("_", " ")}</span><h2>{displayName}</h2><p>Kanthari Gaming player account</p><div className="profile-summary-line"><span>ACCOUNT TYPE</span><strong>PLAYER</strong></div></section>
+        <section className="profile-summary"><div className="profile-large-avatar"><UserRound size={27} /></div><span className="profile-role"><ShieldCheck size={13} /> {role.toUpperCase().replace("_", " ")}</span><h2>{displayName}</h2><p>Kanthari Gaming player account</p><div className="profile-summary-line"><span>ACCOUNT TYPE</span><strong>{role.toUpperCase().replace("_", " ")}</strong></div></section>
         <form className="profile-form" onSubmit={save}>
           <div className="profile-form-heading"><div><span className="page-kicker">PROFILE DETAILS</span><h2>Player information</h2></div><span className="meta-chip">PRIVATE ACCOUNT SETTINGS</span></div>
           <label htmlFor="displayName">Display name</label><input id="displayName" required minLength={2} maxLength={60} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
