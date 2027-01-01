@@ -16,6 +16,7 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 
 - [Full product and functional specification](docs/PRODUCT_SPEC.md)
 - [Competitive esports system](docs/PRODUCT_SPEC.md#16-dedicated-competitive-esports-system--first-class-product)
+- [UX audit, page inventory and end-to-end workflow blueprint](docs/UX_WORKFLOW_AUDIT.md)
 - [Implementation roadmap](docs/IMPLEMENTATION_PLAN.md)
 
 ## Product rules
