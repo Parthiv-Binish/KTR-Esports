@@ -3,11 +3,22 @@
 This roadmap follows the product specification in [PRODUCT_SPEC.md](PRODUCT_SPEC.md). It is an implementation sequence, not a claim that these features already exist.
 
 ## Phase 0 — Repository foundation
-- [ ] Inspect repository state and establish application framework.
-- [ ] Add formatting, linting, type checking and test commands.
-- [ ] Add environment variable example with names/placeholders only.
-- [ ] Add CI checks.
-- [ ] Establish design tokens and responsive layout foundation.
+- [x] Inspect repository state and establish the Next.js + TypeScript application framework.
+- [x] Add lint and type-check commands.
+- [ ] Add formatting and automated test commands.
+- [x] Add environment variable example with names/placeholders only.
+- [x] Add GitHub Actions CI checks for lint, type checking and production build.
+- [x] Establish design tokens and responsive layout foundation, including desktop and mobile navigation.
+
+### Step 0 delivery — professional application shell
+- [x] Dark graphite / cyan visual foundation and responsive app shell.
+- [x] Dashboard with distinct entry points for tournaments, match center, leaderboards, custom bookings, players/teams and admin.
+- [x] Dedicated route placeholders with explicit no-mock-data messaging.
+- [x] Branded not-found page.
+- [ ] Run CI and resolve any lint, type or production-build failures before merging.
+- [ ] Add formatting and automated test tooling before closing Phase 0.
+
+The application shell is the first vertical slice, not a completed production platform. All module pages remain intentionally unconnected until their database-backed workflows are implemented.
 
 ## Phase 1 — Database and identity
 - [ ] Provision/connect the approved Neon project.
