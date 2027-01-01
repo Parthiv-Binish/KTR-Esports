@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { bookingFormats } from "@/db/schema";
 import { requireActor,sameOrigin } from "@/lib/access";
-import { audit,newId } from "@/lib/platform-audit";
+import { audit } from "@/lib/platform-audit";
 
 const createInput=z.object({id:z.string().trim().regex(/^[a-z0-9-]{2,12}$/),label:z.string().trim().min(2).max(40),enabled:z.boolean().default(true),sortOrder:z.number().int().min(0).max(1000).default(0)}).strict();
 const updateInput=z.object({id:z.string().min(2).max(12),label:z.string().trim().min(2).max(40).optional(),enabled:z.boolean().optional(),sortOrder:z.number().int().min(0).max(1000).optional()}).strict().refine(v=>v.label!==undefined||v.enabled!==undefined||v.sortOrder!==undefined);
