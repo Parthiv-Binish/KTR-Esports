@@ -1,0 +1,2 @@
+import { ModulePlaceholder } from "@/components/module-placeholder";
+export default function AdminPage() { return <ModulePlaceholder eyebrow="MANAGE / CONTROL CENTER" title="Operations control center" description="A dedicated workspace for tournament administration, booking approvals, match scheduling, room credentials, scoring and audited platform changes." status="ADMIN WORKSPACE · ACCESS CONTROL NOT YET ENABLED" details={["TOURNAMENT MANAGEMENT", "BOOKING REVIEW", "MATCH OPERATIONS", "SCORING & RESULTS", "AUDIT LOGS"]} />; }
