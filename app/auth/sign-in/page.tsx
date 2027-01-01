@@ -37,7 +37,7 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="auth-page">
+    <div className="auth-page">
       <section className="auth-card">
         <Link href="/" className="auth-brand"><span><Gamepad2 size={21} /></span><strong>KTR<span>.</span></strong></Link>
         <div className="auth-kicker">PLAYER ACCESS / 01</div>
@@ -55,6 +55,6 @@ export default function SignInPage() {
         <div className="auth-security"><ShieldCheck size={15} /><span>Your account is protected by managed authentication.</span></div>
       </section>
       <aside className="auth-aside"><div className="auth-aside-grid" /><div className="auth-aside-mark">KTR<span>.</span></div><div className="auth-aside-copy"><span>THE COMPETITIVE HOME</span><h2>Every match<br />has a story.</h2><p>Join the community. Build your record. Make every round count.</p></div><div className="auth-aside-foot">KANTHARI GAMING · ESPORTS PLATFORM</div></aside>
-    </main>
+    </div>
   );
 }

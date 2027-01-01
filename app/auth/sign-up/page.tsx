@@ -31,7 +31,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="auth-page">
+    <div className="auth-page">
       <section className="auth-card">
         <Link href="/" className="auth-brand"><span><Gamepad2 size={21} /></span><strong>KTR<span>.</span></strong></Link>
         <div className="auth-kicker">PLAYER REGISTRATION / 02</div>
@@ -51,6 +51,6 @@ export default function SignUpPage() {
         <div className="auth-security"><ShieldCheck size={15} /><span>Every new account starts with player-level access.</span></div>
       </section>
       <aside className="auth-aside"><div className="auth-aside-grid" /><div className="auth-aside-mark">KTR<span>.</span></div><div className="auth-aside-copy"><span>YOUR GAME. YOUR LEGACY.</span><h2>Start your<br />next chapter.</h2><p>One account for tournaments, teams, match history and custom rooms.</p></div><div className="auth-aside-foot">KANTHARI GAMING · ESPORTS PLATFORM</div></aside>
-    </main>
+    </div>
   );
 }
