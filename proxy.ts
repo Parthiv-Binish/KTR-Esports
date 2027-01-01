@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { requireAuthConfiguration } from "@/lib/auth/server";
+import { auth, requireAuthConfiguration } from "@/lib/auth/server";
 
 export async function proxy(request: NextRequest) {
+  if (!auth) return NextResponse.next();
   const response = await requireAuthConfiguration().middleware({
     loginUrl: "/auth/sign-in",
     publicRoutes: ["/"],
