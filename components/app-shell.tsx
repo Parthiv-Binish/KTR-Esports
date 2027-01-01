@@ -33,7 +33,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     if (!signedIn) {
-      setRole(null);
       return () => { active = false; };
     }
     fetch("/api/me", { cache: "no-store" })
@@ -43,10 +42,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [signedIn, session?.user?.id]);
 
+  const visibleRole = signedIn ? role : null;
   const navigation = [
     ...publicNavigation,
     ...(signedIn ? playerNavigation : []),
-    ...(role === "moderator" || role === "admin" || role === "super_admin"
+    ...(visibleRole === "moderator" || visibleRole === "admin" || visibleRole === "super_admin"
       ? [{ label: "Admin", href: "/admin" }]
       : []),
   ];
@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <p>Made with <Heart size={11} fill="currentColor" /> for the Free Fire community.</p>
         <div className="footer-links">
           {signedIn && <><Link href="/profile">My profile</Link><Link href="/notifications">Notifications</Link></>}
-          {(role === "admin" || role === "super_admin" || role === "moderator") && <Link href="/admin">Admin</Link>}
+          {(visibleRole === "admin" || visibleRole === "super_admin" || visibleRole === "moderator") && <Link href="/admin">Admin</Link>}
           <span>© 2027 KTR Esports</span>
         </div>
       </footer>
