@@ -3,8 +3,8 @@ import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 
 export const metadata: Metadata = {
-  title: { default: "KTR Esports", template: "%s · KTR Esports" },
-  description: "The competitive home of Kanthari Gaming.",
+  title: { default: "KTR Esports | Free Fire Tournaments & Custom Rooms", template: "%s · KTR Esports" },
+  description: "Compete in Free Fire tournaments, follow match results, discover players and request custom rooms with Kanthari Gaming.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
