@@ -1,79 +1,91 @@
 # KTR Esports — Implementation Roadmap
 
-This roadmap follows the product specification in [PRODUCT_SPEC.md](PRODUCT_SPEC.md). It is an implementation sequence, not a claim that these features already exist.
+This document tracks the actual implementation on the feature branch. A UI-only placeholder is not counted as a completed workflow.
 
-## Phase 0 — Repository foundation
-- [ ] Inspect repository state and establish application framework.
-- [ ] Add formatting, linting, type checking and test commands.
-- [ ] Add environment variable example with names/placeholders only.
-- [ ] Add CI checks.
-- [ ] Establish design tokens and responsive layout foundation.
+## Phase 0 — Repository and public website
+- [x] Next.js + TypeScript application and GitHub CI.
+- [x] Responsive public esports homepage and mobile navigation.
+- [x] Pink blush / rose / lilac visual identity.
+- [x] Public destinations for tournaments, match centre, leaderboards, bookings, teams, players, announcements and notifications.
 
 ## Phase 1 — Database and identity
-- [ ] Provision/connect the approved Neon project.
-- [ ] Create versioned SQL migrations.
-- [ ] Implement authentication.
-- [ ] Implement player, admin and super-admin roles.
-- [ ] Enforce authorization in server-side operations.
-- [ ] Add audit-log foundation.
+- [x] Neon Managed Auth application integration.
+- [x] Drizzle schema and migrations 0000–0002.
+- [x] Dedicated KTR Neon main branch initialized; migrations applied and tracked.
+- [x] Player profile API and editor.
+- [x] Player role default and server-side role hierarchy.
+- [x] Vercel database/auth environment configured; Node 22 selected.
+- [ ] Live sign-up/sign-in/session test.
+- [ ] Owner completes initial super-admin bootstrap from docs/ADMIN_BOOTSTRAP.md.
 
-## Phase 2 — Player portal
-- [ ] Player dashboard.
-- [ ] Player profile with IGN and Free Fire UID.
-- [ ] Booking history and tournament activity.
-- [ ] Loading, empty, validation and error states.
+## Phase 2 — Player and team portal
+- [x] Public player directory.
+- [x] Team creation and captain roster.
+- [x] Team invitations and accept/decline flow.
+- [x] Player notifications and announcements.
+- [ ] Player dashboard with consolidated match/tournament activity.
+- [ ] Player match-history detail page.
 
 ## Phase 3 — Custom booking and approval
-- [ ] Configurable match formats.
-- [ ] Free and Super Chat booking types.
-- [ ] Booking submission and unique reference.
-- [ ] Admin pending-review queue.
-- [ ] Manual Super Chat/live-context review.
-- [ ] Admin review of available player kill history/performance.
-- [ ] Approve/reject actions with internal notes and audit events.
-- [ ] Player-facing decision notification.
-- [ ] Explicitly do not implement opponent-side joining or automatic approval.
+- [x] Configurable booking format seed (1v1 through 6v6 variants).
+- [x] Free and Super Chat booking submission.
+- [x] Mandatory manual admin approval for both request types.
+- [x] Admin view of IGN, UID, request context and internal verification notes.
+- [x] Admin approve/reject with review history and audit.
+- [x] Schedule approved bookings.
+- [x] Upcoming / In Progress / Completed / Cancelled operational states.
+- [x] Protected room credentials and explicit player publication.
+- [x] BOOYAH / Defeat / Draw / No Result result entry.
+- [x] Player-facing booking notifications.
+- [ ] Automated end-to-end lifecycle and credential privacy tests.
 
-## Phase 4 — Match operations
-- [ ] Admin scheduling and rescheduling.
-- [ ] Upcoming, In Progress, Completed and Cancelled states.
-- [ ] Protected room ID/password management.
-- [ ] Result entry: BOOYAH, Defeat, Draw, No Result.
-- [ ] Player match history.
-- [ ] Audited corrections and cancellation reasons.
+## Phase 4 — Tournament administration and registration
+- [x] BR and CS tournament creation.
+- [x] Solo/team format configuration.
+- [x] Draft, published, registration-closed, in-progress, completed and archived states.
+- [x] Capacity-limited player/team registration.
+- [x] Optional admin registration approval and rejection.
+- [x] Team roster snapshots on tournament registration.
+- [x] Round creation and fixture scheduling.
+- [ ] Advanced group seeding, bracket/qualifier progression and roster lock/check-in.
 
-## Phase 5 — Tournament foundation
-- [ ] Tournament CRUD and publication lifecycle.
-- [ ] Registration windows, rules and capacity.
-- [ ] Solo/team registration configuration.
-- [ ] Teams, captains, rosters and invitations where enabled.
-- [ ] Registration review and slot integrity.
+## Phase 5 — Match operations, scoring and esports standings
+- [x] Tournament fixture status control and room credential publication.
+- [x] Admin-entered player kills and placements.
+- [x] Admin-entered team kills and placements.
+- [x] CS match winner and team-score recording.
+- [x] Per-tournament versioned kill/placement scoring rules.
+- [x] Verified and published player/team leaderboards.
+- [x] MVP and top-fragger summaries.
+- [ ] Bulk import, score correction history and recalculation preview.
+- [ ] Automated scoring correctness tests and tournament-history detail pages.
 
-## Phase 6 — Tournament match and scoring
-- [ ] Rounds/groups and match scheduling.
-- [ ] Admin kill and placement entry.
-- [ ] Configurable, versioned scoring rules.
-- [ ] Individual and team standings.
-- [ ] Kill, MVP and per-round leaderboards.
-- [ ] Score recalculation and correction audit.
-- [ ] Admin publish/unpublish controls.
+## Phase 6 — Admin operations
+- [x] Booking review queue and operational summary.
+- [x] Tournament registration management.
+- [x] Super-admin user role management.
+- [x] Admin audit history.
+- [x] Announcement publishing.
+- [ ] Advanced filters, exports, moderation/suspension and operational reports.
 
-## Phase 7 — Operations and release readiness
-- [ ] Persistent notifications.
-- [ ] Admin reports and filters.
+## Phase 7 — Production hardening
+- [x] Server-side authorization on privileged APIs.
+- [x] Request validation and same-origin mutation checks.
+- [x] Database migrations tracked in Drizzle.
+- [x] Vercel preview deployments disabled during build.
+- [ ] Live auth flow test and owner role bootstrap.
 - [ ] Permission-boundary tests.
-- [ ] Concurrent booking/registration tests.
-- [ ] Room credential privacy tests.
-- [ ] Responsive and accessibility review.
-- [ ] Backup/restore and deployment documentation.
-- [ ] Production monitoring and error reporting.
+- [ ] Concurrent registration/booking tests.
+- [ ] Backup/restore, rate limiting, monitoring and error reporting.
+- [ ] Responsive/accessibility review and final production deployment.
 
-## Release gates
+## Release rule
 
-A phase is not complete merely because its UI exists. It must include:
-- Persistent database behavior.
-- Server-side validation and authorization.
-- Loading, empty and error handling.
-- Tests for its critical business rules.
-- Audit events for privileged changes.
-- No mock data in production paths.
+Do not deploy the branch to Vercel while implementation or CI is in progress. A release requires:
+1. GitHub lint, TypeScript and production build all green.
+2. Database migration history and live Neon schema verified.
+3. Owner super-admin account bootstrapped.
+4. Sign-in and critical booking/tournament workflows exercised with test accounts.
+5. No known authorization or room-credential privacy failures.
+
+The product specification remains the source of truth for deeper tournament structures and future enhancements.
