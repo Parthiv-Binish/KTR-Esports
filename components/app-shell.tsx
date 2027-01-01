@@ -26,7 +26,7 @@ const playerNavigation = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session } = authClient.useSession();
   const [role, setRole] = useState<string | null>(null);
   const signedIn = Boolean(session?.user);
 
@@ -46,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navigation = [
     ...publicNavigation,
     ...(signedIn ? playerNavigation : []),
-    ...(role === "admin" || role === "super_admin" || role === "moderator"
+    ...(role === "admin" || role === "super_admin"
       ? [{ label: "Admin", href: "/admin" }]
       : []),
   ];
