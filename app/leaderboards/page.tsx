@@ -1,0 +1,2 @@
+import { ModulePlaceholder } from "@/components/module-placeholder";
+export default function LeaderboardsPage() { return <ModulePlaceholder eyebrow="COMPETE / RANKINGS" title="Leaderboards" description="Track player and team performance across tournaments, rounds, eliminations and MVP awards." status="PERFORMANCE & RANKINGS" details={["TOP FRAGGERS", "MVP", "TEAM RANKINGS", "ROUND STANDINGS", "TOURNAMENT HISTORY"]} />; }
