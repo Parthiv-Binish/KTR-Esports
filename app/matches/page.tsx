@@ -1,2 +1,2 @@
-import { ModulePlaceholder } from "@/components/module-placeholder";
-export default function MatchesPage() { return <ModulePlaceholder eyebrow="COMPETE / MATCH CENTER" title="Match center" description="A single view of tournament fixtures and admin-managed match operations, with private room details and published outcomes." status="MATCH OPERATIONS" details={["FIXTURES", "SCHEDULES", "ROOM DETAILS", "RESULTS", "MATCH HISTORY"]} />; }
+import { PlatformWorkspace } from "@/components/platform-workspace";
+export default function MatchesPage(){return <PlatformWorkspace kind="matches"/>;}

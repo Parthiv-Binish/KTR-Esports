@@ -1,2 +1,2 @@
-import { ModulePlaceholder } from "@/components/module-placeholder";
-export default function TournamentsPage() { return <ModulePlaceholder eyebrow="COMPETE / TOURNAMENTS" title="Tournament hub" description="Find your next competition. Follow registration, fixtures, rounds and verified standings from one competitive home." status="COMPETITIVE ESPORTS" details={["BATTLE ROYALE", "CLASH SQUAD", "SOLO · DUO · SQUAD", "TEAMS & ROSTERS", "SCORING & STANDINGS"]} />; }
+import { PlatformWorkspace } from "@/components/platform-workspace";
+export default function TournamentsPage(){return <PlatformWorkspace kind="tournaments"/>;}

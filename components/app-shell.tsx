@@ -13,6 +13,7 @@ const navigation = [
   { label: "Leaderboards", href: "/leaderboards" },
   { label: "Custom rooms", href: "/bookings" },
   { label: "Players", href: "/players" },
+  { label: "Teams", href: "/teams" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
