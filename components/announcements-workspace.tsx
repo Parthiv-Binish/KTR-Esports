@@ -1,6 +1,6 @@
 "use client";
 import { useCallback,useEffect,useState } from "react";
-import { ArrowUpRight,Bell,Check,LoaderCircle,Megaphone,Plus } from "lucide-react";
+import { Bell,Check,LoaderCircle,Megaphone,Plus } from "lucide-react";
 type Row={id:string;title:string;body:string;published:boolean;createdAt:string};
 export function AnnouncementsWorkspace(){const [rows,setRows]=useState<Row[]>([]),[role,setRole]=useState("player"),[title,setTitle]=useState(""),[body,setBody]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
 const load=useCallback(async()=>{setLoading(true);try{const [a,m]=await Promise.all([fetch("/api/announcements").then(r=>r.json()),fetch("/api/me").then(r=>r.json())]);setRows(a.announcements||[]);setRole(m.actor?.role||"player");}catch{setError("Unable to load announcements.");}finally{setLoading(false);}},[]);

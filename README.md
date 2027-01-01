@@ -1,72 +1,90 @@
 # KTR Esports
 
-KTR Esports is the Kanthari Gaming platform for Free Fire competitive tournaments, custom-match bookings, player and team profiles, match operations and leaderboards.
+KTR Esports is Kanthari Gaming's Free Fire community and competition platform. It combines a public-facing esports website, competitive tournaments, player/team profiles, custom-room requests, match operations, leaderboards and admin tools.
 
-## Application status
+## Current implementation
 
-The application is being developed on `feature/professional-app-shell`.
+The active build is on the branch \`feature/identity-foundation-verified\`. It is not yet a production release.
 
-### Delivered foundation
-- Responsive graphite/cyan application shell and mobile navigation.
-- Separate workspaces for tournaments, match operations, leaderboards, custom bookings, players/teams and administration.
-- Next.js App Router with TypeScript.
-- GitHub Actions lint, type-check and production-build workflow.
+### Public website and player experience
+- Pink blush / rose / lilac visual identity with responsive desktop and mobile navigation.
+- Dedicated destinations for tournaments, match centre, leaderboards, custom bookings, teams, players, announcements and notifications.
+- Neon Managed Auth email/password integration scaffold and player profile editor.
+- Player directory, team creation, squad roster and invitation workflow.
+- Persistent in-app notifications.
 
-### Identity & player data (integration scaffold)
-- Neon Managed Auth integration for email/password sign-up, sign-in, sign-out and protected routes.
-- Drizzle schema and versioned SQL migration for player profiles, role assignments and admin audit records.
-- Player profile editor for display name, Free Fire IGN, UID and bio.
-- New accounts are assigned the player role server-side.
-- Role checks and audit-write utilities are server-only.
-- Real authentication and database operations require a Neon project, Managed Auth enabled on the chosen branch, and valid environment variables.
+### Competitive esports
+- BR and CS tournament creation and publication.
+- Solo and team registration with capacity controls and optional admin approval.
+- Tournament rounds, fixtures, maps and schedules.
+- Admin match-room publishing.
+- Admin-entered player kills, placements and team results.
+- CS team scores and winner recording.
+- Per-tournament versioned kill and placement scoring.
+- Verified player and team leaderboards, top-fragger and MVP summaries.
+- Tournament registration review and result publication controls.
 
-### Not yet complete
-- Tournament management, registration, teams, scoring and leaderboards.
-- Custom booking submission and approval workflows.
-- Admin control center and initial super-admin provisioning.
-- End-to-end auth/database verification against an actual Neon branch.
+### Custom match bookings — separate workflow
+- Free and YouTube Super Chat request types.
+- Configurable initial formats: 1v1, 1v2, 2v2, 2v3, 3v3, 4v4, 5v5 and 6v6.
+- Every request enters manual admin review; Super Chat is context for review, not an automatic approval or guaranteed priority.
+- Admin review notes for live verification, player performance and eligibility.
+- Admin-controlled scheduling and Upcoming / In Progress / Completed / Cancelled lifecycle.
+- Protected room ID/password publication.
+- BOOYAH, Defeat, Draw and No Result outcome entry.
+- Player notifications and audit records.
+- No opponent-side joining or public booking lobby.
+
+### Admin and security foundations
+- Server-side role enforcement for player, moderator, admin and super admin.
+- Super-admin-only user role management.
+- Audit events for privileged changes.
+- Owner-only initial super-admin bootstrap documented in [ADMIN_BOOTSTRAP.md](docs/ADMIN_BOOTSTRAP.md).
+- Zod request validation and same-origin checks on mutations.
+
+## Database and deployment
+
+- Dedicated KTR Neon project is connected through the KTR Vercel project.
+- Neon Managed Auth is enabled.
+- Application migrations 0000–0002 have been applied to the KTR Neon main branch and registered in Drizzle migration history.
+- Vercel environment includes the pooled database URL, Neon Auth base URL and server-side cookie secret.
+- Node.js 22 is configured.
+- Vercel preview deployments are disabled during implementation; do not deploy until all release gates pass.
+
+## Verification still required before production
+
+- Run the latest GitHub Actions checks (lint, TypeScript and production build) and resolve any failures.
+- Test sign-up, sign-in, sign-out and session restoration against the live Neon Auth endpoint.
+- Sign up the owner account and perform the documented super-admin bootstrap.
+- Exercise booking approval, scheduling, room privacy and result publication with real test accounts.
+- Exercise tournament registration capacity, approval, scoring, team results and leaderboard calculations with test records.
+- Add automated permission-boundary, concurrency and workflow integration tests.
+- Review backup/restore, monitoring, rate limiting and final accessibility.
+
+No mock tournament or booking records are seeded. The public site will show empty states until real records are created.
 
 ## Local development
 
-Requirements: Node.js 20.9+ (Node 22 recommended).
+Requirements: Node.js 22 recommended.
 
-```bash
+~~~bash
 npm install
 cp .env.example .env.local
 npm run dev
-```
+~~~
 
-Configure `.env.local` using the same Neon branch:
-- `DATABASE_URL`: pooled connection for application traffic.
-- `DATABASE_URL_UNPOOLED`: direct connection for migrations.
-- `NEON_AUTH_BASE_URL`: Managed Auth URL.
-- `NEON_AUTH_COOKIE_SECRET`: unique secret generated with `openssl rand -base64 32`.
-
-Apply schema migrations only after selecting the intended development branch:
-
-```bash
-npm run db:migrate
-```
+Use the KTR Neon branch's pooled connection for \`DATABASE_URL\`, direct connection for \`DATABASE_URL_UNPOOLED\`, \`NEON_AUTH_BASE_URL\` and a unique \`NEON_AUTH_COOKIE_SECRET\`. Never commit or paste secrets.
 
 Quality checks:
 
-```bash
+~~~bash
 npm run lint
 npm run typecheck
 npm run build
-```
+~~~
 
-See [Identity & Database Setup](docs/IDENTITY_AND_DATABASE.md) before enabling authentication or applying migrations.
-
-## Product documentation
+## Documentation
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Implementation roadmap](docs/IMPLEMENTATION_PLAN.md)
 - [Identity and database setup](docs/IDENTITY_AND_DATABASE.md)
-
-## Product rules
-- Competitive tournaments and custom bookings are separate workflows.
-- Free and Super Chat bookings both require manual admin approval.
-- Super Chat does not guarantee approval or a match outcome.
-- Tournament scoring is configurable and versioned.
-- Production data must be database-backed.
-- Privileged actions must be authorized server-side and audited.
+- [Initial super-admin bootstrap](docs/ADMIN_BOOTSTRAP.md)

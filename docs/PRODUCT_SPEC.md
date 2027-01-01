@@ -3,7 +3,7 @@
 **Project:** KTR Esports (Kanthari Gaming Esports)  
 **Repository:** `Parthiv-Binish/KTR-Esports`  
 **Document status:** Product baseline / implementation source of truth  
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-01 — implementation status reviewed
 
 ## 1. Product vision
 
@@ -317,11 +317,12 @@ Use foreign keys, unique constraints, indexes and transactions. Store timestamps
 
 ## 10. UX and visual direction
 
-- Premium esports identity, not a generic booking template.
-- Dark graphite/charcoal foundation with restrained cyan/violet accents.
-- Clear typography, high-contrast status indicators and subtle purposeful motion.
-- Mobile-first player experience with short forms and obvious next actions.
-- Dense but readable admin tables with search, filters, bulk actions and quick status updates.
+- Premium esports identity, not a generic booking dashboard.
+- Public-facing site uses a polished blush-pink, rose, lilac and plum palette with a confident, feminine gaming personality.
+- Use expressive display typography for brand moments and clean sans-serif typography for operational content.
+- Distinct visual hierarchy for tournament discovery, live match information, custom bookings and player profiles.
+- Responsive navigation and mobile-first player journeys.
+- Admin operations remain information-dense and efficient, but visually belong to the same branded system rather than looking like the public homepage.
 - Distinct visual treatment for FREE and SUPER CHAT booking types.
 - Distinct status labels for Pending Review, Approved, Upcoming, In Progress, Completed, Rejected and Cancelled.
 - Accessible keyboard interactions, focus states and readable contrast.
