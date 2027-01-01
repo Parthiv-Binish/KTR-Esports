@@ -24,7 +24,11 @@ export default function SignInPage() {
       if (result.error) setError(result.error.message ?? "Unable to sign in. Check your details and try again.");
       else {
         const target = params.get("redirectTo") || "/profile";
-        router.replace(target.startsWith("/") && !target.startsWith("//") ? target : "/profile");
+        const destination = new URL(target, window.location.origin);
+        const safePath = destination.origin === window.location.origin
+          ? `${destination.pathname}${destination.search}${destination.hash}`
+          : "/profile";
+        router.replace(safePath);
       }
     } catch {
       setError("We couldn't complete sign-in. Please try again.");
