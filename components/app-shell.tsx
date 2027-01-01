@@ -2,24 +2,54 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Gamepad2, Heart, Menu, X } from "lucide-react";
 import { AuthControls } from "@/components/auth-controls";
+import { authClient } from "@/lib/auth/client";
 
-const navigation = [
+const publicNavigation = [
   { label: "Home", href: "/" },
   { label: "Tournaments", href: "/tournaments" },
   { label: "Matches", href: "/matches" },
   { label: "Leaderboards", href: "/leaderboards" },
-  { label: "Custom rooms", href: "/bookings" },
   { label: "Players", href: "/players" },
   { label: "Teams", href: "/teams" },
   { label: "Announcements", href: "/announcements" },
 ];
 
+const playerNavigation = [
+  { label: "Custom rooms", href: "/bookings" },
+  { label: "My profile", href: "/profile" },
+  { label: "Notifications", href: "/notifications" },
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: session, isPending } = authClient.useSession();
+  const [role, setRole] = useState<string | null>(null);
+  const signedIn = Boolean(session?.user);
+
+  useEffect(() => {
+    let active = true;
+    if (!signedIn) {
+      setRole(null);
+      return () => { active = false; };
+    }
+    fetch("/api/me", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => { if (active) setRole(payload?.actor?.role ?? "player"); })
+      .catch(() => { if (active) setRole("player"); });
+    return () => { active = false; };
+  }, [signedIn, session?.user?.id]);
+
+  const navigation = [
+    ...publicNavigation,
+    ...(signedIn ? playerNavigation : []),
+    ...(role === "admin" || role === "super_admin" || role === "moderator"
+      ? [{ label: "Admin", href: "/admin" }]
+      : []),
+  ];
   const isAdmin = pathname.startsWith("/admin");
   const isAuth = pathname.startsWith("/auth");
 
@@ -38,21 +68,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="header-actions">
           <AuthControls />
-          <Link href="/tournaments" className="header-cta">Enter the arena <ArrowUpRight size={14} /></Link>
+          <Link href={signedIn ? "/bookings" : "/auth/sign-in"} className="header-cta">
+            {signedIn ? "Request a room" : "Join KTR"} <ArrowUpRight size={14} />
+          </Link>
         </div>
         <button className="mobile-nav-toggle" aria-label={mobileOpen ? "Close menu" : "Open menu"} onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? <X size={21} /> : <Menu size={21} />}</button>
       </header>
       {mobileOpen && <div className="mobile-nav-panel">
         {navigation.map(({ label, href }) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} className={pathname === href ? "mobile-nav-link active" : "mobile-nav-link"}>{label}<ArrowUpRight size={14} /></Link>)}
-        <Link href="/notifications" onClick={() => setMobileOpen(false)} className="mobile-nav-link">Notifications <ArrowUpRight size={14} /></Link>
-        <Link href="/profile" onClick={() => setMobileOpen(false)} className="mobile-nav-link">My player profile <ArrowUpRight size={14} /></Link>
-        <Link href="/admin" onClick={() => setMobileOpen(false)} className="mobile-nav-link">Admin control centre <ArrowUpRight size={14} /></Link>
+        {!signedIn && <Link href="/auth/sign-in" onClick={() => setMobileOpen(false)} className="mobile-nav-link">Player sign in <ArrowUpRight size={14} /></Link>}
       </div>}
       <main className={"site-main " + (isAuth ? "auth-main" : "") + (isAdmin ? "admin-main" : "")}>{children}</main>
       <footer className="site-footer">
         <Link href="/" className="footer-brand"><span className="footer-mark"><Gamepad2 size={16} /></span>KTR<span>.</span></Link>
         <p>Made with <Heart size={11} fill="currentColor" /> for the Free Fire community.</p>
-        <div className="footer-links"><Link href="/profile">Player profile</Link><Link href="/notifications">Notifications</Link><Link href="/admin">Admin</Link><span>© 2027 KTR Esports</span></div>
+        <div className="footer-links">
+          {signedIn && <><Link href="/profile">My profile</Link><Link href="/notifications">Notifications</Link></>}
+          {(role === "admin" || role === "super_admin" || role === "moderator") && <Link href="/admin">Admin</Link>}
+          <span>© 2027 KTR Esports</span>
+        </div>
       </footer>
     </div>
   );
