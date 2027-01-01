@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { desc, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { scoringRules, tournaments } from "@/db/schema";
