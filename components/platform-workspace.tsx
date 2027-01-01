@@ -23,7 +23,7 @@ async function api(url:string,body?:unknown){const r=await fetch(url,{method:bod
 export function PlatformWorkspace({kind}:{kind:Kind}){
  const [data,setData]=useState<Row>({}),[actor,setActor]=useState<Row|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
  const [bookingForm,setBookingForm]=useState({formatId:"1v1",type:"free",requestNote:"",superChatReference:""});
- const [tournamentForm,setTournamentForm]=useState({title:"",description:"",mode:"br",format:"squad",capacity:"48",status:"draft",killPoints:"1",placementPoints:""});
+ const [tournamentForm,setTournamentForm]=useState({title:"",description:"",mode:"br",format:"squad",capacity:"48",status:"draft",killPoints:"1",placementPoints:"",rulesText:""});
  const [teamForm,setTeamForm]=useState({name:"",tag:"",description:""});
  const [teamOptions,setTeamOptions]=useState<Row[]>([]),[teamSelections,setTeamSelections]=useState<Record<string,string>>({});
  const [fixtureForms,setFixtureForms]=useState<Record<string,{title:string;scheduledAt:string;mapName:string}>>({});
