@@ -30,3 +30,5 @@
 
 
 .auth-forgot-link{font-size:10px;font-weight:700;color:var(--pink-dark);text-decoration:none}.auth-forgot-link:hover{text-decoration:underline}.auth-success-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#fff0f6;color:var(--pink);margin:8px 0 18px}.auth-submit-link{width:100%;text-decoration:none}.auth-switch a{display:inline-flex;align-items:center;gap:5px}
+
+.auth-notice{padding:10px 12px;border:1px solid #cce8d8;border-radius:8px;background:#f1fbf5;color:#367654;font-size:11px;line-height:1.6}
