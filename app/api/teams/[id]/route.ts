@@ -36,17 +36,18 @@ export async function POST(r:Request,c:Ctx){
   if(!team)return Response.json({error:"Team not found."},{status:404});
 
   if(parsed.data.action==="invite"){
+    const inviteeUserId=parsed.data.inviteeUserId;
     if(team.captainUserId!==actor!.id)return Response.json({error:"Only the team captain can invite players."},{status:403});
-    if(parsed.data.inviteeUserId===actor!.id)return Response.json({error:"You are already the captain."},{status:409});
-    const [player]=await db.select({userId:playerProfiles.userId}).from(playerProfiles).where(eq(playerProfiles.userId,parsed.data.inviteeUserId)).limit(1);
+    if(inviteeUserId===actor!.id)return Response.json({error:"You are already the captain."},{status:409});
+    const [player]=await db.select({userId:playerProfiles.userId}).from(playerProfiles).where(eq(playerProfiles.userId,inviteeUserId)).limit(1);
     if(!player)return Response.json({error:"That player account could not be found."},{status:404});
     const members=await db.select().from(teamMembers).where(eq(teamMembers.teamId,id));
-    if(members.some(member=>member.userId===parsed.data.inviteeUserId))return Response.json({error:"That player is already in your squad."},{status:409});
+    if(members.some(member=>member.userId===inviteeUserId))return Response.json({error:"That player is already in your squad."},{status:409});
     if(members.length>=4)return Response.json({error:"Your squad is full. Remove a member before inviting someone else."},{status:409});
-    const [existing]=await db.select().from(teamInvitations).where(and(eq(teamInvitations.teamId,id),eq(teamInvitations.inviteeUserId,parsed.data.inviteeUserId),eq(teamInvitations.status,"pending"))).limit(1);
+    const [existing]=await db.select().from(teamInvitations).where(and(eq(teamInvitations.teamId,id),eq(teamInvitations.inviteeUserId,inviteeUserId),eq(teamInvitations.status,"pending"))).limit(1);
     if(existing)return Response.json({error:"That player already has a pending invitation."},{status:409});
-    const [invite]=await db.insert(teamInvitations).values({id:newId(),teamId:id,inviterUserId:actor!.id,inviteeUserId:parsed.data.inviteeUserId}).returning();
-    await db.insert(notifications).values({id:newId(),userId:parsed.data.inviteeUserId,title:"Team invitation",body:"You have been invited to join "+team.name+".",href:"/teams"});
+    const [invite]=await db.insert(teamInvitations).values({id:newId(),teamId:id,inviterUserId:actor!.id,inviteeUserId:inviteeUserId}).returning();
+    await db.insert(notifications).values({id:newId(),userId:inviteeUserId,title:"Team invitation",body:"You have been invited to join "+team.name+".",href:"/teams"});
     await audit(actor!.id,"team.invitation_sent","team",id,undefined,invite);
     return Response.json({invitation:invite},{status:201});
   }
