@@ -1,38 +1,44 @@
 # KTR Esports
 
-KTR Esports is the Kanthari Gaming esports platform for Free Fire custom-match bookings, admin-managed match operations, tournaments, player/team profiles, kill tracking and leaderboards.
+KTR Esports is the Kanthari Gaming platform for Free Fire competitive tournaments, custom-match bookings, player and team profiles, match operations and leaderboards.
 
-## Product scope
+## Application status
 
-- **Custom match bookings:** players request formats such as 1v1, 1v2, 2v2, 3v3, 4v4, 5v5 and 6v6.
-- **Free and Super Chat bookings:** both require manual admin approval. Admins review the live-stream/Super Chat context, player kill count, performance, eligibility and availability. Super Chat does not guarantee approval.
-- **Admin-managed matches:** admins schedule matches, publish room credentials, move matches through Upcoming → In Progress → Completed, and record BOOYAH, Defeat, Draw or No Result.
-- **Esports tournaments:** separate tournament workflows for registration, teams, rounds, match schedules, kill entry, configurable scoring and leaderboards.
-- **Player portal and admin control center:** simple mobile-first player experience; powerful role-protected admin operations.
+The first application foundation is being built on the `feature/professional-app-shell` branch.
 
-A booking is not an opponent-matching lobby. The player who submits the booking does not need an opposing side to join.
+- Responsive dark graphite interface with cyan competitive accents.
+- Persistent desktop navigation and a mobile navigation drawer.
+- Separate entry points for tournaments, match center, leaderboards, custom bookings, players/teams and admin operations.
+- Honest empty-state workspaces: no mock tournament, player, booking or leaderboard data is presented as real.
+- Database, authentication and operational workflows are subsequent implementation stages.
 
-## Documentation
+## Local development
 
-- [Full product and functional specification](docs/PRODUCT_SPEC.md)
-- [Competitive esports system](docs/PRODUCT_SPEC.md#16-dedicated-competitive-esports-system--first-class-product)
+Requirements: Node.js 20.9+.
+
+```bash
+npm install
+npm run dev
+```
+
+Quality checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Product documentation
+
+- [Product specification](docs/PRODUCT_SPEC.md)
 - [Implementation roadmap](docs/IMPLEMENTATION_PLAN.md)
 
 ## Product rules
 
-- Every booking requires admin approval.
-- Super Chat verification is manual and based on live-stream context; no payment gateway or automatic verification is assumed.
-- Admins control match status and publish results.
-- Tournament scoring rules must be configurable and versioned.
-- Production data must be database-backed; do not ship mock/hardcoded records.
-- All privileged actions must be authorized server-side and audited.
-
-## Planned technical foundation
-
-- Next.js + TypeScript application.
-- Neon PostgreSQL for persistent data.
-- Secure server-side API / server actions.
-- Authentication and role-based access control.
-- Vercel deployment target.
-
-See the specification before implementing or changing product behavior. Unconfirmed implementation choices should be documented as decisions needed rather than silently assumed.
+- Competitive tournaments and custom bookings are separate workflows.
+- Free and Super Chat bookings both require manual admin approval.
+- Super Chat does not guarantee approval or a match outcome.
+- Tournament scoring is configurable and versioned.
+- Production data must be database-backed.
+- Privileged actions must be authorized server-side and audited.
