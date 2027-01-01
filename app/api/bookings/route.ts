@@ -1,7 +1,7 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { bookingFormats, customBookings, playerProfiles, userRoles, notifications } from "@/db/schema";
+import { bookingFormats, customBookings, playerProfiles, userRoles, notifications, matches, matchRoomCredentials, matchResults } from "@/db/schema";
 import { requireActor, sameOrigin } from "@/lib/access";
 import { newId } from "@/lib/platform-audit";
 export const runtime="nodejs";
