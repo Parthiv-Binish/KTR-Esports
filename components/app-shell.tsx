@@ -7,6 +7,7 @@ import {
   Gamepad2, LayoutDashboard, Menu, Shield, Swords, Trophy, Users, X,
 } from "lucide-react";
 import { useState } from "react";
+import { AuthControls } from "@/components/auth-controls";
 
 const navigation = [
   { label: "Overview", href: "/", icon: LayoutDashboard, section: "Workspace" },
@@ -15,6 +16,7 @@ const navigation = [
   { label: "Leaderboards", href: "/leaderboards", icon: Activity, section: "Compete" },
   { label: "Custom bookings", href: "/bookings", icon: CalendarDays, section: "Community" },
   { label: "Players & teams", href: "/players", icon: Users, section: "Community" },
+  { label: "My profile", href: "/profile", icon: Users, section: "Community" },
   { label: "Control center", href: "/admin", icon: Shield, section: "Manage" },
 ];
 
@@ -83,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="system-status"><i /> Platform workspace</span>
             <button className="icon-button" aria-label="Notifications"><Bell size={18} /><i /></button>
             <div className="topbar-divider" />
-            <div className="topbar-user"><span className="user-avatar">KG</span><ChevronDown size={14} /></div>
+            <AuthControls />
           </div>
         </header>
         <main className="page-content">{children}</main>
