@@ -1,0 +1,2 @@
+import { ModulePlaceholder } from "@/components/module-placeholder";
+export default function PlayersPage() { return <ModulePlaceholder eyebrow="COMMUNITY / PLAYERS & TEAMS" title="Players & teams" description="Player identities, Free Fire profiles, team rosters and competitive histories will live here." status="PLAYER COMMUNITY" details={["PLAYER PROFILES", "FREE FIRE UID", "TEAM ROSTERS", "CAPTAINS", "PLAYER STATS"]} />; }
