@@ -46,7 +46,7 @@ export default function SignInPage() {
         <form onSubmit={submit} className="auth-form">
           <label htmlFor="email">Email address</label>
           <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-          <div className="auth-label-row"><label htmlFor="password">Password</label><span>SECURE SIGN-IN</span></div>
+          <div className="auth-label-row"><label htmlFor="password">Password</label><Link href="/auth/forgot-password" className="auth-forgot-link">Forgot password?</Link></div>
           <input id="password" type="password" autoComplete="current-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" />
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-submit" disabled={pending}>{pending ? <LoaderCircle size={16} className="spin" /> : <>Sign in <ArrowRight size={16} /></>}</button>
