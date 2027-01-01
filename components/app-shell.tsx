@@ -46,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navigation = [
     ...publicNavigation,
     ...(signedIn ? playerNavigation : []),
-    ...(role === "admin" || role === "super_admin"
+    ...(role === "moderator" || role === "admin" || role === "super_admin"
       ? [{ label: "Admin", href: "/admin" }]
       : []),
   ];
