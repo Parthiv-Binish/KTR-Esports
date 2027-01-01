@@ -1,7 +1,7 @@
 import { and,eq,lt,sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { notifications,teamMembers,teams,tournamentRegistrations,tournaments } from "@/db/schema";
+import { notifications,teams,tournamentRegistrations,tournaments } from "@/db/schema";
 import { requireActor,sameOrigin } from "@/lib/access";
 import { audit,newId } from "@/lib/platform-audit";
 
