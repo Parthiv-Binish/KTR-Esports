@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [signedIn, userId]);
 
-  const visibleRole = roleState?.userId === userId ? roleState.role : null;
+  const visibleRole = roleState && roleState.userId === userId ? roleState.role : null;
   const navigation = [
     ...publicNavigation,
     ...(signedIn ? playerNavigation : []),
