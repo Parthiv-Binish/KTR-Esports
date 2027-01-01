@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useEffect,useState } from "react";
 import { ArrowUpRight,CalendarDays,Medal,ShieldCheck,Trophy,Users } from "lucide-react";
 
-type Row=Record<string,any>;
-type Overview={stats:{kills:number;points:number;matches:number;unreadNotifications:number};recentBookings:Row[];registrations:Row[];teams:Row[];invitations:Row[];matchHistory:Row[]};
+type Booking={id:string;formatId:string;type:"free"|"super_chat";createdAt:string;scheduledAt?:string|null;reviewStatus:string;matchStatus:string};
+type Registration={id:string;title:string;mode:string;format:string;status:string};
+type Team={id:string;name:string;tag?:string|null;role:string};
+type Invitation={id:string;teamId:string;teamName:string;createdAt:string};
+type Match={id:string;title:string;tournamentTitle:string;scheduledAt?:string|null;kills:number;points:number};
+type Overview={stats:{kills:number;points:number;matches:number;unreadNotifications:number};recentBookings:Booking[];registrations:Registration[];teams:Team[];invitations:Invitation[];matchHistory:Match[]};
 const label=(value:string)=>value?.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())||"—";
 const date=(value?:string|null)=>value?new Date(value).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"—";
 
