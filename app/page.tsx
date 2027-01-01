@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { authClient } from "@/lib/auth/client";
 import { ArrowRight, ArrowUpRight, CalendarDays, Crown, Gamepad2, Heart, Medal, ShieldCheck, Sparkles, Swords, Trophy, Users, Zap } from "lucide-react";
 
 const destinations = [
@@ -9,6 +12,9 @@ const destinations = [
 ];
 
 export default function HomePage() {
+  const { data: session } = authClient.useSession();
+  const signedIn = Boolean(session?.user);
+  const visibleDestinations = destinations.filter((item) => item.href !== "/bookings" || signedIn);
   return (
     <div className="home-page">
       <section className="hero-section">
@@ -18,7 +24,7 @@ export default function HomePage() {
           <p className="hero-description">A home for fearless players, unforgettable matches and the next generation of Free Fire competition.</p>
           <div className="hero-buttons">
             <Link href="/tournaments" className="btn-primary">Explore tournaments <ArrowUpRight size={16} /></Link>
-            <Link href="/bookings" className="btn-ghost">Book a custom room <ArrowRight size={15} /></Link>
+            {signedIn && <Link href="/bookings" className="btn-ghost">Book a custom room <ArrowRight size={15} /></Link>}
           </div>
           <div className="hero-note"><span className="note-heart"><Heart size={12} fill="currentColor" /></span> Made for the girls who play to win — and everyone who loves the game.</div>
         </div>
@@ -39,7 +45,7 @@ export default function HomePage() {
       <section className="discover-section">
         <div className="section-intro"><div><span className="section-kicker">FIND YOUR NEXT MOVE</span><h2>Pick your <em>playground.</em></h2><p>From serious competition to friendly custom rooms, there is a place for you here.</p></div><span className="section-flower">✿</span></div>
         <div className="destination-grid">
-          {destinations.map(({ number, title, subtitle, description, href, icon: Icon, tone, label }) => (
+          {visibleDestinations.map(({ number, title, subtitle, description, href, icon: Icon, tone, label }) => (
             <Link href={href} key={href} className={"destination-card " + tone}>
               <div className="destination-top"><span className="destination-icon"><Icon size={20} /></span><span className="destination-number">{number}</span></div>
               <span className="destination-label">{label}</span><h3>{title}</h3><strong className="destination-subtitle">{subtitle}</strong><p>{description}</p>
@@ -48,10 +54,10 @@ export default function HomePage() {
           ))}
         </div>
       </section>
-      <section className="community-banner">
+      {signedIn && <section className="community-banner">
         <div className="banner-flower">✿</div><div className="banner-copy"><span>YOUR ROOM. YOUR MOMENT.</span><h2>Ready to make<br /><em>your own match?</em></h2><p>Choose your format and send a request. Our admins review every booking before it is confirmed.</p></div>
         <Link href="/bookings" className="banner-button">Request a custom room <ArrowUpRight size={16} /></Link>
-      </section>
+      </section>}
       <section className="bottom-note"><div className="note-logo"><Gamepad2 size={18} /></div><p><strong>Good games. Great people. Big energy.</strong><br />KTR Esports is the competitive community platform by Kanthari Gaming.</p><span>PLAY KIND. PLAY HARD. <Heart size={12} fill="currentColor" /></span></section>
     </div>
   );
