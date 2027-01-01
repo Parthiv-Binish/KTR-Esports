@@ -3,6 +3,8 @@ import { requireAuthConfiguration } from "@/lib/auth/server";
 import { ensurePlayerAccount } from "@/lib/auth/ensure-player";
 import { ProfileEditor } from "@/components/profile-editor";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProfilePage() {
   const { data } = await requireAuthConfiguration().getSession();
   if (!data?.user) redirect("/auth/sign-in?redirectTo=/profile");
