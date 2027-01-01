@@ -11,6 +11,7 @@ const profileInput = z.object({
   displayName: z.string().trim().min(2).max(60),
   freeFireIgn: z.string().trim().max(40).optional().nullable(),
   freeFireUid: z.string().trim().regex(/^\d{6,20}$/).optional().nullable(),
+  avatarUrl: z.string().trim().url().max(500).refine((value) => /^https?:\/\//i.test(value)).optional().nullable(),
   bio: z.string().trim().max(240).optional().nullable(),
 }).strict();
 
