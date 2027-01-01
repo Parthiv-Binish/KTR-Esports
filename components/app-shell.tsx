@@ -14,6 +14,7 @@ const navigation = [
   { label: "Custom rooms", href: "/bookings" },
   { label: "Players", href: "/players" },
   { label: "Teams", href: "/teams" },
+  { label: "Announcements", href: "/announcements" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
       {mobileOpen && <div className="mobile-nav-panel">
         {navigation.map(({ label, href }) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} className={pathname === href ? "mobile-nav-link active" : "mobile-nav-link"}>{label}<ArrowUpRight size={14} /></Link>)}
+        <Link href="/notifications" onClick={() => setMobileOpen(false)} className="mobile-nav-link">Notifications <ArrowUpRight size={14} /></Link>
         <Link href="/profile" onClick={() => setMobileOpen(false)} className="mobile-nav-link">My player profile <ArrowUpRight size={14} /></Link>
         <Link href="/admin" onClick={() => setMobileOpen(false)} className="mobile-nav-link">Admin control centre <ArrowUpRight size={14} /></Link>
       </div>}
@@ -50,7 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <footer className="site-footer">
         <Link href="/" className="footer-brand"><span className="footer-mark"><Gamepad2 size={16} /></span>KTR<span>.</span></Link>
         <p>Made with <Heart size={11} fill="currentColor" /> for the Free Fire community.</p>
-        <div className="footer-links"><Link href="/profile">Player profile</Link><Link href="/admin">Admin</Link><span>© 2027 KTR Esports</span></div>
+        <div className="footer-links"><Link href="/profile">Player profile</Link><Link href="/notifications">Notifications</Link><Link href="/admin">Admin</Link><span>© 2027 KTR Esports</span></div>
       </footer>
     </div>
   );
