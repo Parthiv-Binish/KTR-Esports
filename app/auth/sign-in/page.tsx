@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Gamepad2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 
 export default function SignInPage() {
   const router = useRouter();
-  const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +22,7 @@ export default function SignInPage() {
       const result = await authClient.signIn.email({ email, password });
       if (result.error) setError(result.error.message ?? "Unable to sign in. Check your details and try again.");
       else {
-        const target = params.get("redirectTo") || "/profile";
+        const target = new URL(window.location.href).searchParams.get("redirectTo") || "/profile";
         const destination = new URL(target, window.location.origin);
         const safePath = destination.origin === window.location.origin
           ? `${destination.pathname}${destination.search}${destination.hash}`
