@@ -24,15 +24,28 @@ Never commit real credentials.
 
 This repository contains the application integration and migration source. It does not provision or alter a Neon project automatically. A project owner must select the intended Neon project/branch, enable Managed Auth, and supply its branch environment values before sign-up/sign-in can be exercised.
 
-On that selected branch, declare `auth: true` in `neon.ts` and apply it with the Neon CLI after reviewing the target project. Register the app's production and preview origins as trusted Auth domains.
+On that selected branch, this repository's `neon.ts` declares `auth: true`. Review the target project and branch, then apply it with `neon deploy`. Register the app's production and preview origins as trusted Auth domains. Do not run the deploy command against an unintended project.
 
 ## Database migrations
 
 - Migrations are versioned in `drizzle/`.
-- Run migrations using `DATABASE_URL_UNPOOLED` (direct, not pooled).
+- Run migrations using `DATABASE_URL_UNPOOLED` (direct, not pooled), loaded from `.env.local` by the Drizzle config.
 - Normal application traffic uses pooled `DATABASE_URL`.
 - Test migrations on a Neon development branch before applying them to production.
 - KTR user profile and role records reference the Managed Auth user by opaque text ID. They deliberately do not couple to undocumented internal Auth table constraints.
+
+## First-time super-admin setup
+
+After the first owner account has signed up and its exact Managed Auth user ID has been confirmed from the selected branch, an owner may promote that one account using a direct, audited administrative SQL session:
+
+```sql
+INSERT INTO public.user_roles (user_id, role)
+VALUES ('<verified-auth-user-id>', 'super_admin')
+ON CONFLICT (user_id)
+DO UPDATE SET role = 'super_admin', updated_at = now();
+```
+
+Replace the placeholder only after independently verifying the ID. Never expose this operation through a public API or client UI. Record who performed the bootstrap and when in the deployment/change record.
 
 ## Roles and account safety
 
