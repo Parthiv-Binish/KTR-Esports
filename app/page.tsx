@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
+import { HomeEsportsFeed } from "@/components/home-esports-feed";
 import { ArrowRight, ArrowUpRight, CalendarDays, Crown, Gamepad2, Heart, Medal, ShieldCheck, Sparkles, Swords, Trophy, Users, Zap } from "lucide-react";
 
 const destinations = [
@@ -54,6 +55,7 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      <HomeEsportsFeed />
       {signedIn && <section className="community-banner">
         <div className="banner-flower">✿</div><div className="banner-copy"><span>YOUR ROOM. YOUR MOMENT.</span><h2>Ready to make<br /><em>your own match?</em></h2><p>Choose your format and send a request. Our admins review every booking before it is confirmed.</p></div>
         <Link href="/bookings" className="banner-button">Request a custom room <ArrowUpRight size={16} /></Link>
