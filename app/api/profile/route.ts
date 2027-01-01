@@ -34,6 +34,10 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) {
+    return Response.json({ error: "Cross-origin profile updates are not allowed." }, { status: 403 });
+  }
   try {
     const user = await currentUser();
     if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
