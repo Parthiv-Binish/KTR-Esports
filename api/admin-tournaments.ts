@@ -83,13 +83,14 @@ export default async function handler(request: Request): Promise<Response> {
     if(!current[0]||!['pending','waitlisted'].includes(String(current[0].status)))return json({error:'REGISTRATION_NOT_REVIEWABLE'},409)
     const status=action==='approve_registration'?'approved':'rejected'
     const rows = status==='approved'&&current[0].status==='waitlisted'
-      ? await user.sql`WITH slot AS (
-          UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
-          WHERE id=${current[0].tournament_id} AND registered_count<capacity RETURNING id
+      ? await user.sql`WITH candidate AS (
+          SELECT id,tournament_id FROM tournament_registrations WHERE id=${registrationId} AND status='waitlisted' FOR UPDATE
+        ), slot AS (
+          UPDATE tournaments t SET registered_count=registered_count+1,updated_at=now()
+          FROM candidate c WHERE t.id=c.tournament_id AND t.registered_count<t.capacity RETURNING t.id
         )
-        UPDATE tournament_registrations SET status='approved'
-        WHERE id=${registrationId} AND status='waitlisted' AND EXISTS(SELECT 1 FROM slot)
-        RETURNING id,tournament_id`
+        UPDATE tournament_registrations r SET status='approved'
+        FROM candidate c,slot s WHERE r.id=c.id AND r.status='waitlisted' RETURNING r.id,r.tournament_id`
       : await user.sql`UPDATE tournament_registrations SET status=${status}::registration_status
         WHERE id=${registrationId} AND status=${current[0].status} RETURNING id,tournament_id`
     if(!rows[0])return json({error:current[0].status==='waitlisted'&&status==='approved'?'TOURNAMENT_FULL':'REGISTRATION_CHANGED_REFRESH_REQUIRED'},409)
