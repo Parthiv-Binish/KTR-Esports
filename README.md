@@ -20,6 +20,7 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - [Implementation roadmap](docs/IMPLEMENTATION_PLAN.md)
 - [Repository audit](docs/REPOSITORY_AUDIT.md)
 - [Backend architecture decision](docs/ARCHITECTURE.md)
+- [Live Neon schema audit](db/SCHEMA_AUDIT.md)
 
 ## Product rules
 
@@ -40,11 +41,12 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 
 ## Backend foundation in progress
 
-- Neon PostgreSQL schema migration committed at `db/migrations/0001_core_schema.sql`.
-- Vercel serverless health endpoint at `/api/health` using the server-only Neon driver.
-- `DATABASE_URL` is read only by the server; no database secret is exposed to the browser.
-- Authentication, authorization, feature APIs and automated workflow tests remain in progress.
+- Existing Neon project and database are connected to the Vercel project.
+- Neon Managed Auth client integration and sign-in / registration UI are being implemented.
+- Server-side Neon health endpoint and public esports data endpoint are present.
+- The existing database already contains a populated esports schema; the proposed bootstrap migration was incompatible and has been archived.
+- Player/admin APIs, server-side role authorization, booking/tournament workflows and end-to-end tests are still in progress.
 
-The migration has not yet been applied to a connected Neon database. `/api/health` will report `not_configured` until `DATABASE_URL` is configured in the server environment. See [architecture](docs/ARCHITECTURE.md) and [repository audit](docs/REPOSITORY_AUDIT.md) for implementation boundaries.
+See [the live schema audit](db/SCHEMA_AUDIT.md) before database changes. Do not apply the archived `0001_core_schema.sql`.
 
 See the specification before implementing or changing product behavior. Unconfirmed implementation choices should be documented as decisions needed rather than silently assumed.
