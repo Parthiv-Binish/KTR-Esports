@@ -18,7 +18,7 @@ export default async function handler(request: Request): Promise<Response> {
 
   try {
     const sql = neon(connectionString)
-    const [tournaments, matches, teams, leaderboard] = await Promise.all([
+    const [tournaments, matches, tournamentMatches, teams, leaderboard] = await Promise.all([
       sql`SELECT id, title, slug, description, mode, format, status, capacity, registered_count, starts_at, registration_open_at, registration_close_at
           FROM tournaments
           WHERE status <> 'draft' AND status <> 'archived'
@@ -30,6 +30,13 @@ export default async function handler(request: Request): Promise<Response> {
           WHERE m.status <> 'cancelled'
           ORDER BY m.scheduled_at DESC NULLS LAST
           LIMIT 30`,
+      sql`SELECT tm.id,tm.title,tm.scheduled_at,tm.status,tm.map_name,
+                 t.title AS tournament_title,t.mode AS mode,tm.result_published
+          FROM tournament_matches tm
+          JOIN tournaments t ON t.id=tm.tournament_id
+          WHERE t.status <> 'draft' AND t.status <> 'archived'
+          ORDER BY tm.scheduled_at DESC NULLS LAST
+          LIMIT 60`,
       sql`SELECT t.id, t.name, t.tag, t.description, t.captain_user_id,
                  COUNT(tm.user_id)::int AS member_count
           FROM teams t LEFT JOIN team_members tm ON tm.team_id = t.id
@@ -46,7 +53,7 @@ export default async function handler(request: Request): Promise<Response> {
           ORDER BY points DESC, kills DESC
           LIMIT 20`,
     ])
-    return response({ tournaments, matches, teams, leaderboard })
+    return response({ tournaments, matches: [...matches, ...tournamentMatches], teams, leaderboard })
   } catch {
     return response({ error: 'PUBLIC_DATA_UNAVAILABLE' }, 503)
   }
