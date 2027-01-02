@@ -348,7 +348,7 @@ function AdminPage(){
     catch(err){setError(err instanceof Error?err.message:'Operation failed.')}
     finally{setBusy('')}
   }
-  return <main className="inner-page admin-page"><div className="admin-subnav"><Link to="/admin/tournaments">TOURNAMENT MANAGEMENT</Link><span>BOOKING OPERATIONS</span></div><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
+  return <main className="inner-page admin-page"><div className="admin-subnav"><Link to="/admin/tournaments">TOURNAMENT MANAGEMENT</Link><Link to="/admin/announcements">ANNOUNCEMENTS</Link><span>BOOKING OPERATIONS</span></div><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
     {error&&<div className="notice admin-notice"><Shield size={18}/>{error}</div>}
     {loading?<EmptyPanel title="Loading operations queue" detail="Checking your admin permissions and current requests."/>:bookings.length===0?<EmptyPanel title="No booking requests" detail="New player requests will appear in this queue."/>:<div className="admin-queue">{bookings.map(b=><article className="admin-booking" key={b.id}>
       <div className="admin-booking-head"><div><span className="tag tag-pink">{b.type.replaceAll('_',' ').toUpperCase()} REQUEST</span><h2>{b.format_label||'Custom match'} <small>#{b.id.slice(0,8)}</small></h2></div><div className="admin-state">{b.review_status.replaceAll('_',' ')}<br/>{b.match_status.replaceAll('_',' ')}</div></div>
@@ -367,6 +367,32 @@ function AdminPage(){
         {busy.startsWith(b.id)&&<span className="admin-working">SAVING…</span>}
       </div>
     </article>)}</div>}
+  </main>
+}
+
+type Announcement={id:string;title:string;body:string;published:boolean;created_at:string}
+function AnnouncementsPage(){
+  const [items,setItems]=useState<Announcement[]>([])
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  useEffect(()=>{fetch('/api/announcements').then(r=>{if(!r.ok)throw new Error('Announcements unavailable');return r.json() as Promise<{announcements:Announcement[]}>}).then(d=>setItems(d.announcements)).catch(err=>setError(err instanceof Error?err.message:'Unable to load updates.')).finally(()=>setLoading(false))},[])
+  return <main className="inner-page"><div className="eyebrow">KTR ESPORTS / NEWSROOM</div><h1>OFFICIAL <em>UPDATES.</em></h1><p className="inner-intro">Announcements and competition updates published by the KTR operations team.</p>{loading?<EmptyPanel title="Loading updates" detail="Retrieving official announcements."/>:error?<EmptyPanel title="Updates unavailable" detail={error}/>:items.length===0?<EmptyPanel title="No announcements" detail="Official news and notices will appear here."/>:<div className="notification-list">{items.map(a=><article className="notification-item" key={a.id}><div className="notification-heading"><strong>{a.title}</strong><span>{new Date(a.created_at).toLocaleDateString()}</span></div><p>{a.body}</p></article>)}</div>}</main>
+}
+function AdminAnnouncementsPage(){
+  const [items,setItems]=useState<Announcement[]>([])
+  const [title,setTitle]=useState('')
+  const [body,setBody]=useState('')
+  const [publish,setPublish]=useState(true)
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  async function load(){try{const d=await apiRequest<{announcements:Announcement[]}>('/api/announcements');setItems(d.announcements);setError('')}catch(e){setError(e instanceof Error?e.message:'Announcement desk unavailable.')}finally{setLoading(false)}}
+  useEffect(()=>{void load()},[])
+  async function create(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');try{await apiRequest('/api/announcements',{method:'POST',body:JSON.stringify({title,content:body,publish})});setTitle('');setBody('');await load()}catch(err){setError(err instanceof Error?err.message:'Announcement could not be saved.')}finally{setBusy(false)}}
+  async function toggle(a:Announcement){setBusy(true);try{await apiRequest('/api/announcements',{method:'PATCH',body:JSON.stringify({id:a.id,publish:!a.published})});await load()}catch(err){setError(err instanceof Error?err.message:'Publish action failed.')}finally{setBusy(false)}}
+  return <main className="inner-page admin-page"><div className="eyebrow">KTR OPERATIONS / COMMUNITY</div><h1>ANNOUNCEMENT <em>DESK.</em></h1><div className="admin-subnav"><Link to="/admin">BOOKINGS</Link><Link to="/admin/tournaments">TOURNAMENTS</Link><span>ANNOUNCEMENTS</span></div>{error&&<div className="notice"><Shield size={18}/>{error}</div>}
+    <form className="auth-form" onSubmit={create}><strong>NEW ANNOUNCEMENT</strong><label>HEADLINE<input required maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>MESSAGE<textarea required maxLength={10000} rows={7} value={body} onChange={e=>setBody(e.target.value)}/></label><label className="admin-check"><input type="checkbox" checked={publish} onChange={e=>setPublish(e.target.checked)}/> PUBLISH IMMEDIATELY</label><button className="button button-pink" disabled={busy}>SAVE ANNOUNCEMENT <ArrowRight size={16}/></button></form>
+    <section className="team-list-section"><div className="eyebrow">PUBLISHED & DRAFT POSTS</div>{loading?<EmptyPanel title="Loading announcements" detail="Retrieving admin posts."/>:<div className="admin-queue">{items.map(a=><article className="admin-booking" key={a.id}><div className="admin-booking-head"><h2>{a.title}</h2><div className="admin-state">{a.published?'PUBLISHED':'DRAFT'}</div></div><p className="public-detail">{a.body}</p><button className="button button-outline" disabled={busy} onClick={()=>void toggle(a)}>{a.published?'UNPUBLISH':'PUBLISH'}</button></article>)}</div>}</section>
   </main>
 }
 
@@ -563,6 +589,8 @@ function App() {
     <Route path="/account/teams" element={<AccountTeamsPage/>}/>
     <Route path="/account/tournaments" element={<MyTournamentsPage/>}/>
     <Route path="/account/notifications" element={<NotificationsPage/>}/>
+    <Route path="/announcements" element={<AnnouncementsPage/>}/>
+    <Route path="/admin/announcements" element={<AdminAnnouncementsPage/>}/>
     <Route path="/admin" element={<AdminPage/>}/>
     <Route path="/admin/tournaments" element={<AdminTournamentsPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
