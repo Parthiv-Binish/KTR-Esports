@@ -80,3 +80,13 @@
 .team-list-section>.eyebrow{margin-bottom:18px}
 .team-list-section .auth-form{margin-top:24px}
 .team-list-section .public-card .admin-actions input{flex:1;min-width:140px;height:40px;padding:0 10px;border:1px solid #39333e;background:#0b0a0f;color:#f5f1f6;font:500 11px 'DM Sans'}
+
+.tournament-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:850px;margin:30px 0;border:1px solid #ffffff16;background:#111015}
+.tournament-overview>div{padding:18px;border-right:1px solid #ffffff12;display:grid;gap:8px}
+.tournament-overview>div:last-child{border-right:0}
+.tournament-overview span{font-size:8px;color:#88818f;font-weight:800;letter-spacing:1.3px}
+.tournament-overview b{font:800 20px 'Barlow Condensed';color:#f4eef5}
+.team-picker{display:grid;gap:9px;max-width:400px;margin:26px 0;color:#c9c3ce;font-size:9px;font-weight:800;letter-spacing:1.3px}
+.team-picker select{height:44px;padding:0 12px;background:#0b0a0f;border:1px solid #39333e;color:#f5f1f6}
+.tournament-notice{margin-top:20px}
+@media(max-width:600px){.tournament-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.tournament-overview>div:nth-child(2){border-right:0}.tournament-overview>div:nth-child(-n+2){border-bottom:1px solid #ffffff12}}
