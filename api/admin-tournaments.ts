@@ -19,7 +19,7 @@ export default async function handler(request: Request): Promise<Response> {
         LEFT JOIN teams tm ON tm.id=r.team_id
         ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,r.created_at ASC LIMIT 200`,
       user.sql`SELECT tm.id,tm.tournament_id,tm.round_id,tm.title,tm.scheduled_at,tm.map_name,tm.status,
-        tm.results_verified,tm.result_published,t.title AS tournament_title
+        tm.results_verified,tm.result_published,t.title AS tournament_title,t.mode AS mode,tm.team_one_id,tm.team_two_id,tm.team_one_score,tm.team_two_score,tm.winner_team_id
         FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
         ORDER BY tm.scheduled_at DESC NULLS LAST LIMIT 200`,
       user.sql`SELECT id,tournament_id,name,order_no,status FROM tournament_rounds ORDER BY tournament_id,order_no`,
@@ -152,13 +152,48 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ok:true,killPoints,placementPoints,totalPoints})
   }
 
+  if(action==='save_cs_result'){
+    const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
+    const teamOneId=(body as typeof body & {teamOneId?:string}).teamOneId?.trim()
+    const teamTwoId=(body as typeof body & {teamTwoId?:string}).teamTwoId?.trim()
+    const scoreOne=Number((body as typeof body & {teamOneScore?:number}).teamOneScore)
+    const scoreTwo=Number((body as typeof body & {teamTwoScore?:number}).teamTwoScore)
+    const winnerId=(body as typeof body & {winnerTeamId?:string}).winnerTeamId?.trim()||null
+    const seriesNotes=(body as typeof body & {seriesNotes?:string}).seriesNotes?.trim().slice(0,1000)||null
+    if(!tournamentId||!matchId||!teamOneId||!teamTwoId||teamOneId===teamTwoId||!Number.isInteger(scoreOne)||!Number.isInteger(scoreTwo)||scoreOne<0||scoreTwo<0||scoreOne>99||scoreTwo>99)return json({error:'INVALID_CS_RESULT'},400)
+    if(scoreOne===scoreTwo&&winnerId)return json({error:'DRAW_CANNOT_HAVE_WINNER'},400)
+    if(scoreOne>scoreTwo&&winnerId!==teamOneId)return json({error:'WINNER_SCORE_MISMATCH'},400)
+    if(scoreTwo>scoreOne&&winnerId!==teamTwoId)return json({error:'WINNER_SCORE_MISMATCH'},400)
+    const match=await user.sql`SELECT tm.id,t.mode FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
+      WHERE tm.id=${matchId} AND tm.tournament_id=${tournamentId} LIMIT 1`
+    if(!match[0]||match[0].mode!=='cs')return json({error:'CLASH_SQUAD_MATCH_NOT_FOUND'},404)
+    const teams=await user.sql`SELECT count(DISTINCT team_id)::int AS total FROM tournament_registrations
+      WHERE tournament_id=${tournamentId} AND status='approved' AND team_id IN (${teamOneId},${teamTwoId})`
+    if(Number(teams[0]?.total)!==2)return json({error:'TEAMS_MUST_BE_APPROVED_ENTRANTS'},409)
+    await user.sql`UPDATE tournament_matches SET team_one_id=${teamOneId},team_two_id=${teamTwoId},
+      team_one_score=${scoreOne},team_two_score=${scoreTwo},winner_team_id=${winnerId},series_notes=${seriesNotes},
+      status='completed',results_verified=false,results_verified_by=null,results_verified_at=null,result_published=false
+      WHERE id=${matchId}`
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+      VALUES(${randomUUID()},${user.id},'save_cs_result','tournament_match',${matchId},${JSON.stringify({teamOneId,teamTwoId,scoreOne,scoreTwo,winnerId,seriesNotes})},${body.reason||null})`
+    return json({ok:true})
+  }
+
   if(action==='verify_tournament_match'){
     const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
     if(!tournamentId||!matchId)return json({error:'MATCH_REQUIRED'},400)
     const matchCheck=await user.sql`SELECT id FROM tournament_matches WHERE id=${matchId} AND tournament_id=${tournamentId} LIMIT 1`
     if(!matchCheck[0])return json({error:'TOURNAMENT_MATCH_NOT_FOUND'},404)
-    const stats=await user.sql`SELECT count(*)::int AS total FROM match_player_stats WHERE tournament_match_id=${matchId}`
-    if(!stats[0]||Number(stats[0].total)===0)return json({error:'MATCH_STATS_REQUIRED'},409)
+    const matchMode=await user.sql`SELECT t.mode,tm.team_one_id,tm.team_two_id,tm.team_one_score,tm.team_two_score
+      FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
+      WHERE tm.id=${matchId} AND tm.tournament_id=${tournamentId} LIMIT 1`
+    if(!matchMode[0])return json({error:'TOURNAMENT_MATCH_NOT_FOUND'},404)
+    if(matchMode[0].mode==='cs'){
+      if(!matchMode[0].team_one_id||!matchMode[0].team_two_id||matchMode[0].team_one_score===null||matchMode[0].team_two_score===null)return json({error:'CS_RESULT_REQUIRED'},409)
+    }else{
+      const stats=await user.sql`SELECT count(*)::int AS total FROM match_player_stats WHERE tournament_match_id=${matchId}`
+      if(!stats[0]||Number(stats[0].total)===0)return json({error:'MATCH_STATS_REQUIRED'},409)
+    }
     await user.sql.transaction([
       user.sql`UPDATE match_player_stats SET verified=true WHERE tournament_match_id=${matchId}`,
       user.sql`UPDATE match_team_results SET verified=true WHERE tournament_match_id=${matchId}`,
