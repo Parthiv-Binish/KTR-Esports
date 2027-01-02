@@ -82,14 +82,17 @@ export default async function handler(request: Request): Promise<Response> {
     const current=await user.sql`SELECT id,tournament_id,status FROM tournament_registrations WHERE id=${registrationId} LIMIT 1`
     if(!current[0]||!['pending','waitlisted'].includes(String(current[0].status)))return json({error:'REGISTRATION_NOT_REVIEWABLE'},409)
     const status=action==='approve_registration'?'approved':'rejected'
-    if(status==='approved'&&current[0].status==='waitlisted'){
-      const slot=await user.sql`UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
-        WHERE id=${current[0].tournament_id} AND registered_count<capacity RETURNING id`
-      if(!slot[0])return json({error:'TOURNAMENT_FULL'},409)
-    }
-    const rows=await user.sql`UPDATE tournament_registrations SET status=${status}::registration_status
-      WHERE id=${registrationId} AND status=${current[0].status} RETURNING id,tournament_id`
-    if(!rows[0])return json({error:'REGISTRATION_CHANGED_REFRESH_REQUIRED'},409)
+    const rows = status==='approved'&&current[0].status==='waitlisted'
+      ? await user.sql`WITH slot AS (
+          UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
+          WHERE id=${current[0].tournament_id} AND registered_count<capacity RETURNING id
+        )
+        UPDATE tournament_registrations SET status='approved'
+        WHERE id=${registrationId} AND status='waitlisted' AND EXISTS(SELECT 1 FROM slot)
+        RETURNING id,tournament_id`
+      : await user.sql`UPDATE tournament_registrations SET status=${status}::registration_status
+        WHERE id=${registrationId} AND status=${current[0].status} RETURNING id,tournament_id`
+    if(!rows[0])return json({error:current[0].status==='waitlisted'&&status==='approved'?'TOURNAMENT_FULL':'REGISTRATION_CHANGED_REFRESH_REQUIRED'},409)
     if(status==='rejected'&&current[0].status==='pending')await user.sql`UPDATE tournaments SET registered_count=GREATEST(registered_count-1,0),updated_at=now() WHERE id=${rows[0].tournament_id}`
     await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
       SELECT gen_random_uuid()::text,r.player_id,${status==='approved'?'Tournament entry approved':'Tournament entry declined'},
