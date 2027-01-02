@@ -352,7 +352,7 @@ function AdminPage(){
     catch(err){setError(err instanceof Error?err.message:'Operation failed.')}
     finally{setBusy('')}
   }
-  return <main className="inner-page admin-page"><div className="admin-subnav"><Link to="/admin/tournaments">TOURNAMENT MANAGEMENT</Link><Link to="/admin/announcements">ANNOUNCEMENTS</Link><Link to="/admin/audit">AUDIT LOG</Link><span>BOOKING OPERATIONS</span></div><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
+  return <main className="inner-page admin-page"><div className="admin-subnav"><Link to="/admin/tournaments">TOURNAMENT MANAGEMENT</Link><Link to="/admin/announcements">ANNOUNCEMENTS</Link><Link to="/admin/audit">AUDIT LOG</Link><Link to="/admin/roles">ROLES</Link><span>BOOKING OPERATIONS</span></div><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
     {error&&<div className="notice admin-notice"><Shield size={18}/>{error}</div>}
     {loading?<EmptyPanel title="Loading operations queue" detail="Checking your admin permissions and current requests."/>:bookings.length===0?<EmptyPanel title="No booking requests" detail="New player requests will appear in this queue."/>:<div className="admin-queue">{bookings.map(b=><article className="admin-booking" key={b.id}>
       <div className="admin-booking-head"><div><span className="tag tag-pink">{b.type.replaceAll('_',' ').toUpperCase()} REQUEST</span><h2>{b.format_label||'Custom match'} <small>#{b.id.slice(0,8)}</small></h2></div><div className="admin-state">{b.review_status.replaceAll('_',' ')}<br/>{b.match_status.replaceAll('_',' ')}</div></div>
@@ -371,6 +371,21 @@ function AdminPage(){
         {busy.startsWith(b.id)&&<span className="admin-working">SAVING…</span>}
       </div>
     </article>)}</div>}
+  </main>
+}
+
+type AdminUser={user_id:string;display_name:string;free_fire_ign:string|null;free_fire_uid:string|null;role:string}
+function AdminRolesPage(){
+  const [users,setUsers]=useState<AdminUser[]>([])
+  const [roles,setRoles]=useState<Record<string,string>>({})
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState('')
+  const [error,setError]=useState('')
+  async function load(){try{const d=await apiRequest<{users:AdminUser[]}>('/api/admin-roles');setUsers(d.users);setRoles(Object.fromEntries(d.users.map(u=>[u.user_id,u.role])));setError('')}catch(e){setError(e instanceof Error?e.message:'Role management unavailable.')}finally{setLoading(false)}}
+  useEffect(()=>{void load()},[])
+  async function save(userId:string){setBusy(userId);setError('');try{await apiRequest('/api/admin-roles',{method:'PATCH',body:JSON.stringify({userId,role:roles[userId]})});await load()}catch(e){setError(e instanceof Error?e.message:'Role update failed.')}finally{setBusy('')}}
+  return <main className="inner-page admin-page"><div className="eyebrow">KTR OPERATIONS / ACCESS CONTROL</div><h1>ROLE <em>MANAGEMENT.</em></h1><p className="inner-intro">Super Admin access only. Role changes are written to the audit trail. Assign elevated permissions only to trusted operators.</p><div className="admin-subnav"><Link to="/admin">BOOKINGS</Link><Link to="/admin/tournaments">TOURNAMENTS</Link><Link to="/admin/announcements">ANNOUNCEMENTS</Link><Link to="/admin/audit">AUDIT LOG</Link><span>ROLES</span></div>{error&&<div className="notice"><Shield size={18}/>{error}</div>}
+    {loading?<EmptyPanel title="Loading user roles" detail="Checking Super Admin permissions."/>:users.length===0?<EmptyPanel title="No player profiles" detail="Player accounts appear here after profile setup."/>:<div className="role-list">{users.map(u=><article className="role-row" key={u.user_id}><div><strong>{u.display_name}</strong><p>{u.free_fire_ign||'IGN pending'} · UID {u.free_fire_uid||'—'}</p><small>{u.user_id}</small></div><select value={roles[u.user_id]||u.role} onChange={e=>setRoles({...roles,[u.user_id]:e.target.value})}><option value="player">Player</option><option value="moderator">Moderator</option><option value="admin">Admin</option><option value="super_admin">Super Admin</option></select><button className="button button-outline" disabled={busy===u.user_id||roles[u.user_id]===u.role} onClick={()=>void save(u.user_id)}>{busy===u.user_id?'SAVING…':'SAVE ROLE'}</button></article>)}</div>}
   </main>
 }
 
@@ -608,6 +623,7 @@ function App() {
     <Route path="/announcements" element={<AnnouncementsPage/>}/>
     <Route path="/admin/announcements" element={<AdminAnnouncementsPage/>}/>
     <Route path="/admin/audit" element={<AdminAuditPage/>}/>
+    <Route path="/admin/roles" element={<AdminRolesPage/>}/>
     <Route path="/admin" element={<AdminPage/>}/>
     <Route path="/admin/tournaments" element={<AdminTournamentsPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
