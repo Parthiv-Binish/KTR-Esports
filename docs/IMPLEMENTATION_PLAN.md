@@ -94,12 +94,13 @@ A phase is not complete merely because its UI exists. It must include:
 Implemented in the repository and connected to the live Neon schema:
 - React/Vite public site, responsive esports visual system and route structure.
 - Neon Managed Auth sign-up/sign-in UI and server JWT verification.
-- Player profile, team creation/invitations and player portal.
+- Player profile, team creation/invitations, captain transfer/member removal, team roster lock enforcement and player portal.
 - Custom booking request, player tracking, manual admin review, scheduling, match lifecycle and result draft/verification/publication.
 - AES-GCM encrypted room credentials and explicit owner/entrant publication.
-- Tournament create/publish, solo/team registration, capacity checks, admin registration review, rounds and fixtures.
-- Versioned kill/placement scoring, player stat entry, tournament result verification and publication.
-- Additive database migrations 0002–0004 tested on a Neon child branch and applied to the live database.
+- Tournament create/publish, solo/team registration, atomic capacity checks, waitlists, admin registration review, roster lock, check-in windows, rounds and fixtures.
+- Versioned kill/placement scoring, player/team stat entry, Clash Squad series scores, result verification and publication.
+- Player disputes/no-show reports, admin resolution, announcements, notifications, audit history and Super Admin role management.
+- Additive database migrations 0002–0006 tested on a Neon child branch and applied to the live database.
 - Unit tests for room credential encryption; CI typecheck/build and unit-test workflow.
 
 Still required before calling the product complete:
