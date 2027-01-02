@@ -276,6 +276,48 @@ function MyBookingsPage() {
   </main>
 }
 
+type AdminBooking = { id:string; user_id:string; player_ign:string|null; player_uid:string|null; type:string; review_status:string; match_status:string; request_note:string|null; super_chat_reference:string|null; preferred_at:string|null; scheduled_at:string|null; created_at:string; format_label:string|null; display_name:string|null; free_fire_ign:string|null; free_fire_uid:string|null }
+
+function AdminPage(){
+  const [bookings,setBookings]=useState<AdminBooking[]>([])
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState('')
+  const [schedule,setSchedule]=useState<Record<string,string>>({})
+  const [outcome,setOutcome]=useState<Record<string,string>>({})
+  const [note,setNote]=useState<Record<string,string>>({})
+  async function load(){
+    try{const data=await apiRequest<{bookings:AdminBooking[]}>('/api/admin-bookings');setBookings(data.bookings);setError('')}
+    catch(err){setError(err instanceof Error?err.message:'Admin queue unavailable.')}
+    finally{setLoading(false)}
+  }
+  useEffect(()=>{void load()},[])
+  async function act(id:string,action:string,extra:Record<string,string>={}){
+    setBusy(id+action);setError('')
+    try{await apiRequest('/api/admin-bookings',{method:'PATCH',body:JSON.stringify({bookingId:id,action,reason:note[id]||'',internalNote:note[id]||'',playerNote:extra.playerNote||'',scheduledAt:extra.scheduledAt||undefined,outcome:extra.outcome||undefined})});await load()}
+    catch(err){setError(err instanceof Error?err.message:'Operation failed.')}
+    finally{setBusy('')}
+  }
+  return <main className="inner-page admin-page"><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
+    {error&&<div className="notice admin-notice"><Shield size={18}/>{error}</div>}
+    {loading?<EmptyPanel title="Loading operations queue" detail="Checking your admin permissions and current requests."/>:bookings.length===0?<EmptyPanel title="No booking requests" detail="New player requests will appear in this queue."/>:<div className="admin-queue">{bookings.map(b=><article className="admin-booking" key={b.id}>
+      <div className="admin-booking-head"><div><span className="tag tag-pink">{b.type.replaceAll('_',' ').toUpperCase()} REQUEST</span><h2>{b.format_label||'Custom match'} <small>#{b.id.slice(0,8)}</small></h2></div><div className="admin-state">{b.review_status.replaceAll('_',' ')}<br/>{b.match_status.replaceAll('_',' ')}</div></div>
+      <div className="admin-facts"><span>PLAYER <b>{b.display_name||b.player_ign||'Unknown'}</b></span><span>IGN <b>{b.free_fire_ign||b.player_ign||'—'}</b></span><span>UID <b>{b.free_fire_uid||b.player_uid||'—'}</b></span><span>SUBMITTED <b>{new Date(b.created_at).toLocaleString()}</b></span></div>
+      {b.request_note&&<p className="public-detail">Player note: {b.request_note}</p>}{b.super_chat_reference&&<p className="public-detail">Live / Super Chat evidence: {b.super_chat_reference}</p>}
+      <label className="admin-note-label">INTERNAL REVIEW / AUDIT NOTE<textarea value={note[b.id]||''} onChange={e=>setNote({...note,[b.id]:e.target.value})} maxLength={1000} placeholder="Record why this decision or correction was made."/></label>
+      <div className="admin-actions">
+        {b.review_status==='pending_review'&&<><button className="button button-pink" disabled={!!busy} onClick={()=>void act(b.id,'approve')}>APPROVE</button><button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'reject')}>REJECT</button></>}
+        {b.review_status==='approved'&&b.match_status==='not_scheduled'&&<><input aria-label="Schedule date and time" type="datetime-local" value={schedule[b.id]||''} onChange={e=>setSchedule({...schedule,[b.id]:e.target.value})}/><button className="button button-pink" disabled={!!busy||!schedule[b.id]} onClick={()=>void act(b.id,'schedule',{scheduledAt:schedule[b.id]})}>SCHEDULE</button></>}
+        {b.match_status==='upcoming'&&<button className="button button-pink" disabled={!!busy} onClick={()=>void act(b.id,'start')}>START MATCH</button>}
+        {b.match_status==='in_progress'&&<><button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'complete')}>MARK COMPLETED</button><select aria-label="Match outcome" value={outcome[b.id]||'booyah'} onChange={e=>setOutcome({...outcome,[b.id]:e.target.value})}><option value="booyah">Booyah</option><option value="defeat">Defeat</option><option value="draw">Draw</option><option value="no_result">No result</option></select><button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'save_result',{outcome:outcome[b.id]||'booyah'})}>SAVE RESULT DRAFT</button></>}
+        {b.match_status==='completed'&&<button className="button button-pink" disabled={!!busy} onClick={()=>void act(b.id,'publish_result')}>PUBLISH RESULT</button>}
+        {b.review_status==='approved'&&b.match_status!=='completed'&&b.match_status!=='cancelled'&&<button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'cancel')}>CANCEL MATCH</button>}
+        {busy.startsWith(b.id)&&<span className="admin-working">SAVING…</span>}
+      </div>
+    </article>)}</div>}
+  </main>
+}
+
 function App() {
   return <div className="app-shell"><Header/><Routes>
     <Route path="/" element={<Home/>}/>
@@ -289,6 +331,7 @@ function App() {
     <Route path="/account/profile" element={<ProfilePage/>}/>
     <Route path="/account/book" element={<BookMatchPage/>}/>
     <Route path="/account/bookings" element={<MyBookingsPage/>}/>
+    <Route path="/admin" element={<AdminPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
   </Routes><footer className="site-footer"><Link to="/" className="footer-brand">KTR<span>.</span> ESPORTS</Link><span>COMPETE WITH CHARACTER.</span><span>© 2027 KANTHARI GAMING</span></footer></div>
 }
