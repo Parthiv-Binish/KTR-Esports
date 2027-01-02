@@ -320,7 +320,7 @@ function MyBookingsPage() {
   </main>
 }
 
-type AdminBooking = { id:string; user_id:string; player_ign:string|null; player_uid:string|null; type:string; review_status:string; match_status:string; request_note:string|null; super_chat_reference:string|null; preferred_at:string|null; scheduled_at:string|null; created_at:string; format_label:string|null; display_name:string|null; free_fire_ign:string|null; free_fire_uid:string|null; result_outcome:string|null; result_verified:boolean; result_published:boolean }
+type AdminBooking = { id:string; user_id:string; player_ign:string|null; player_uid:string|null; type:string; review_status:string; match_status:string; request_note:string|null; super_chat_reference:string|null; preferred_at:string|null; scheduled_at:string|null; created_at:string; format_label:string|null; display_name:string|null; free_fire_ign:string|null; free_fire_uid:string|null; result_outcome:string|null; result_verified:boolean; result_published:boolean; room_published:boolean }
 
 function AdminPage(){
   const [bookings,setBookings]=useState<AdminBooking[]>([])
@@ -330,15 +330,19 @@ function AdminPage(){
   const [schedule,setSchedule]=useState<Record<string,string>>({})
   const [outcome,setOutcome]=useState<Record<string,string>>({})
   const [note,setNote]=useState<Record<string,string>>({})
+  const [roomIds,setRoomIds]=useState<Record<string,string>>({})
+  const [roomPasswords,setRoomPasswords]=useState<Record<string,string>>({})
+  const [roomInstructions,setRoomInstructions]=useState<Record<string,string>>({})
+  const [roomPublish,setRoomPublish]=useState<Record<string,boolean>>({})
   async function load(){
     try{const data=await apiRequest<{bookings:AdminBooking[]}>('/api/admin-bookings');setBookings(data.bookings);setError('')}
     catch(err){setError(err instanceof Error?err.message:'Admin queue unavailable.')}
     finally{setLoading(false)}
   }
   useEffect(()=>{void load()},[])
-  async function act(id:string,action:string,extra:Record<string,string>={}){
+  async function act(id:string,action:string,extra:Record<string,string|boolean>={}){
     setBusy(id+action);setError('')
-    try{await apiRequest('/api/admin-bookings',{method:'PATCH',body:JSON.stringify({bookingId:id,action,reason:note[id]||'',internalNote:note[id]||'',playerNote:extra.playerNote||'',scheduledAt:extra.scheduledAt||undefined,outcome:extra.outcome||undefined})});await load()}
+    try{await apiRequest('/api/admin-bookings',{method:'PATCH',body:JSON.stringify({bookingId:id,action,reason:note[id]||'',internalNote:note[id]||'',playerNote:extra.playerNote||'',scheduledAt:extra.scheduledAt||undefined,outcome:extra.outcome||undefined,...extra})});await load()}
     catch(err){setError(err instanceof Error?err.message:'Operation failed.')}
     finally{setBusy('')}
   }
@@ -349,6 +353,7 @@ function AdminPage(){
       <div className="admin-facts"><span>PLAYER <b>{b.display_name||b.player_ign||'Unknown'}</b></span><span>IGN <b>{b.free_fire_ign||b.player_ign||'—'}</b></span><span>UID <b>{b.free_fire_uid||b.player_uid||'—'}</b></span><span>SUBMITTED <b>{new Date(b.created_at).toLocaleString()}</b></span></div>
       {b.request_note&&<p className="public-detail">Player note: {b.request_note}</p>}{b.super_chat_reference&&<p className="public-detail">Live / Super Chat evidence: {b.super_chat_reference}</p>}
       <label className="admin-note-label">INTERNAL REVIEW / AUDIT NOTE<textarea value={note[b.id]||''} onChange={e=>setNote({...note,[b.id]:e.target.value})} maxLength={1000} placeholder="Record why this decision or correction was made."/></label>
+      {(b.match_status==='upcoming'||b.match_status==='in_progress')&&<div className="room-admin-panel"><strong>ROOM CREDENTIALS · {b.room_published?'PUBLISHED':'NOT PUBLISHED'}</strong><div className="room-admin-fields"><input aria-label="Room ID" value={roomIds[b.id]||''} onChange={e=>setRoomIds({...roomIds,[b.id]:e.target.value})} placeholder="Room ID"/><input aria-label="Room password" value={roomPasswords[b.id]||''} onChange={e=>setRoomPasswords({...roomPasswords,[b.id]:e.target.value})} placeholder="Room password"/><input aria-label="Room instructions" value={roomInstructions[b.id]||''} onChange={e=>setRoomInstructions({...roomInstructions,[b.id]:e.target.value})} placeholder="Player instructions (optional)"/></div><label className="admin-check"><input type="checkbox" checked={roomPublish[b.id]??b.room_published} onChange={e=>setRoomPublish({...roomPublish,[b.id]:e.target.checked})}/> PUBLISH TO BOOKING OWNER</label><button className="button button-outline" disabled={!!busy||!roomIds[b.id]||!roomPasswords[b.id]} onClick={()=>void act(b.id,'set_room',{roomId:roomIds[b.id]||'',roomPassword:roomPasswords[b.id]||'',roomInstructions:roomInstructions[b.id]||'',publishRoom:roomPublish[b.id]??b.room_published})}>SAVE ROOM ACCESS</button></div>}
       <div className="admin-actions">
         {b.review_status==='pending_review'&&<><button className="button button-pink" disabled={!!busy} onClick={()=>void act(b.id,'approve')}>APPROVE</button><button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'reject')}>REJECT</button></>}
         {b.review_status==='approved'&&b.match_status==='not_scheduled'&&<><input aria-label="Schedule date and time" type="datetime-local" value={schedule[b.id]||''} onChange={e=>setSchedule({...schedule,[b.id]:e.target.value})}/><button className="button button-pink" disabled={!!busy||!schedule[b.id]} onClick={()=>void act(b.id,'schedule',{scheduledAt:schedule[b.id]})}>SCHEDULE</button></>}
