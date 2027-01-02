@@ -126,3 +126,7 @@
 .role-row small{color:#77717e;font-size:8px;overflow-wrap:anywhere}
 .role-row select{height:38px;padding:0 10px;background:#09080c;border:1px solid #39333e;color:#f5f1f6;font:500 11px 'DM Sans'}
 @media(max-width:600px){.role-row{grid-template-columns:1fr}.role-row .button{width:100%}}
+
+.team-roster{display:grid;gap:6px;margin:14px 0}
+.team-roster>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#0b0a0f;color:#cfc7d2;font-size:9px}
+.team-roster button{border:0;background:none;color:var(--pink2);font-size:8px;font-weight:800;letter-spacing:.5px;cursor:pointer}
