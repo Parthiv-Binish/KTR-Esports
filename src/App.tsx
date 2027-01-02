@@ -368,14 +368,14 @@ function AdminPage(){
   </main>
 }
 
-type PlayerRegistration={id:string;tournament_id:string;status:string;title:string;slug:string;mode:string;format:string;starts_at:string|null}
+type PlayerRegistration={id:string;tournament_id:string;status:string;title:string;slug:string;mode:string;format:string;starts_at:string|null;match_id:string|null;match_title:string|null;match_scheduled_at:string|null;room_id:string|null;room_password:string|null}
 function MyTournamentsPage(){
   const navigate=useNavigate()
   const [items,setItems]=useState<PlayerRegistration[]>([])
   const [loading,setLoading]=useState(true)
   useEffect(()=>{apiRequest<{registrations:PlayerRegistration[]}>('/api/tournaments').then(data=>setItems(data.registrations)).catch(()=>navigate('/login',{replace:true})).finally(()=>setLoading(false))},[navigate])
   return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / COMPETITIVE</div><h1>MY <em>TOURNAMENTS.</em></h1><p className="inner-intro">Track solo entries, team registrations and approval status.</p>
-    {loading?<EmptyPanel title="Loading registrations" detail="Retrieving your tournament activity."/>:items.length===0?<EmptyPanel title="No tournament entries yet" detail="Explore the tournament hub and register for an open competition."/>:<div className="public-grid">{items.map(r=><article className="public-card" key={r.id}><div className="public-card-top"><span>{r.mode.toUpperCase()} · {r.format.toUpperCase()}</span><b>{r.status.toUpperCase()}</b></div><h2>{r.title}</h2>{r.starts_at&&<p className="public-detail">{new Date(r.starts_at).toLocaleString()}</p>}<Link to={`/tournaments/${r.slug}`} className="mini-link">VIEW TOURNAMENT <ArrowRight size={14}/></Link></article>)}</div>}
+    {loading?<EmptyPanel title="Loading registrations" detail="Retrieving your tournament activity."/>:items.length===0?<EmptyPanel title="No tournament entries yet" detail="Explore the tournament hub and register for an open competition."/>:<div className="public-grid">{items.map(r=><article className="public-card" key={r.id}><div className="public-card-top"><span>{r.mode.toUpperCase()} · {r.format.toUpperCase()}</span><b>{r.status.toUpperCase()}</b></div><h2>{r.title}</h2>{r.starts_at&&<p className="public-detail">{new Date(r.starts_at).toLocaleString()}</p>}<Link to={`/tournaments/${r.slug}`} className="mini-link">VIEW TOURNAMENT <ArrowRight size={14}/></Link>{r.match_title&&<p className="public-detail">{r.match_title}{r.match_scheduled_at?' · '+new Date(r.match_scheduled_at).toLocaleString():''}</p>}{r.room_id&&<div className="credential-panel"><strong>TOURNAMENT ROOM ACCESS</strong><p>Room ID: {r.room_id}</p><p>Password: {r.room_password}</p></div>}</article>)}</div>}
   </main>
 }
 
