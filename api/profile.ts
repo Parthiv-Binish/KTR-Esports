@@ -6,7 +6,7 @@ export default async function handler(request: Request): Promise<Response> {
 
   if (request.method === 'GET') {
     const rows = await user.sql`SELECT user_id, display_name, free_fire_ign, free_fire_uid, avatar_url, bio
-      FROM player_profiles WHERE user_id = ${user.id} LIMIT 1`
+      FROM player_profiles WHERE user_id = ${user.id} LIMIT 1` as Array<Record<string, unknown>>
     return json({ profile: rows[0] ?? null })
   }
 
