@@ -88,3 +88,28 @@ A phase is not complete merely because its UI exists. It must include:
 - Do not invent automatic Super Chat verification, booking approval or match results.
 - Do not deploy partial work as complete.
 - Update this checklist only after verifying implementation and tests.
+
+## Verified progress snapshot — 2027-01-02
+
+Implemented in the repository and connected to the live Neon schema:
+- React/Vite public site, responsive esports visual system and route structure.
+- Neon Managed Auth sign-up/sign-in UI and server JWT verification.
+- Player profile, team creation/invitations and player portal.
+- Custom booking request, player tracking, manual admin review, scheduling, match lifecycle and result draft/verification/publication.
+- AES-GCM encrypted room credentials and explicit owner/entrant publication.
+- Tournament create/publish, solo/team registration, capacity checks, admin registration review, rounds and fixtures.
+- Versioned kill/placement scoring, player stat entry, tournament result verification and publication.
+- Additive database migrations 0002–0004 tested on a Neon child branch and applied to the live database.
+- Unit tests for room credential encryption; CI typecheck/build and unit-test workflow.
+
+Still required before calling the product complete:
+- End-to-end tests using real player and Super Admin sessions.
+- CS match/series score entry and team-level standings.
+- Roster lock/check-in, waitlist and dispute/no-show handling.
+- Announcements, notifications and audit-log browsing UI.
+- Full reschedule, cancellation and room credential revocation flows.
+- Accessibility and device/browser QA.
+- Vercel deployment build and production smoke tests.
+- Final confirmation that the existing Super Admin role maps to the intended account.
+
+This snapshot deliberately distinguishes code and database implementation from features that still need end-to-end verification.
