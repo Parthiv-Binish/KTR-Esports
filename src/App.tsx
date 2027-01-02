@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { authClient } from './lib/auth'
+import { apiRequest } from './lib/api'
 import {
   ArrowDownRight, ArrowRight, Crosshair,
   Gamepad2, Menu, Radio, Shield, Swords, Trophy, Users, X,
@@ -187,8 +188,94 @@ function AccountPage() {
     navigate('/')
   }
   if (loading || !user) return <main className="inner-page"><div className="eyebrow">PLAYER ACCESS</div><h1>LOADING <em>PROFILE.</em></h1></main>
-  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">SET UP PLAYER PROFILE <ArrowRight size={16}/></Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
 }
+type PlayerProfile = { display_name: string; free_fire_ign: string | null; free_fire_uid: string | null; avatar_url: string | null; bio: string | null }
+
+function ProfilePage() {
+  const navigate = useNavigate()
+  const [profile, setProfile] = useState<PlayerProfile>({ display_name: '', free_fire_ign: '', free_fire_uid: '', avatar_url: '', bio: '' })
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    apiRequest<{ profile: PlayerProfile | null }>('/api/profile').then(data => {
+      if (data.profile) setProfile(data.profile)
+    }).catch(() => navigate('/login', { replace: true })).finally(() => setLoading(false))
+  }, [navigate])
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true); setError('')
+    try {
+      await apiRequest('/api/profile', { method: 'POST', body: JSON.stringify({
+        displayName: profile.display_name, ign: profile.free_fire_ign, uid: profile.free_fire_uid,
+        avatarUrl: profile.avatar_url, bio: profile.bio,
+      }) })
+      navigate('/account')
+    } catch (err) { setError(err instanceof Error ? err.message : 'Profile could not be saved.') }
+    finally { setBusy(false) }
+  }
+  if (loading) return <main className="inner-page"><div className="eyebrow">PLAYER PROFILE</div><h1>LOADING <em>PROFILE.</em></h1></main>
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / PROFILE</div><h1>YOUR PLAYER <em>IDENTITY.</em></h1><p className="inner-intro">Your Free Fire IGN and UID are used to identify your entries in bookings and tournaments.</p>
+    <form className="auth-form" onSubmit={save}>
+      <label>DISPLAY NAME<input required minLength={2} maxLength={48} value={profile.display_name} onChange={e=>setProfile({...profile,display_name:e.target.value})}/></label>
+      <label>FREE FIRE IGN<input maxLength={32} value={profile.free_fire_ign || ''} onChange={e=>setProfile({...profile,free_fire_ign:e.target.value})}/></label>
+      <label>FREE FIRE UID<input required inputMode="numeric" pattern="[0-9]{6,20}" value={profile.free_fire_uid || ''} onChange={e=>setProfile({...profile,free_fire_uid:e.target.value})} placeholder="Your numeric player UID"/></label>
+      <label>AVATAR URL<input type="url" value={profile.avatar_url || ''} onChange={e=>setProfile({...profile,avatar_url:e.target.value})} placeholder="https://…"/></label>
+      <label>SHORT BIO<input maxLength={240} value={profile.bio || ''} onChange={e=>setProfile({...profile,bio:e.target.value})}/></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="button button-pink auth-submit" disabled={busy}>{busy ? 'SAVING…' : 'SAVE PLAYER PROFILE'} <ArrowRight size={16}/></button>
+    </form>
+  </main>
+}
+
+type BookingFormat = { id: string; label: string }
+type PlayerBooking = { id: string; type: string; review_status: string; match_status: string; scheduled_at: string | null; created_at: string; format_label: string; player_decision_note: string | null; outcome: string | null; result_published: boolean; room_id: string | null; room_password: string | null; instructions: string | null }
+
+function BookMatchPage() {
+  const navigate = useNavigate()
+  const [formats,setFormats] = useState<BookingFormat[]>([])
+  const [formatId,setFormatId] = useState('')
+  const [type,setType] = useState('free')
+  const [note,setNote] = useState('')
+  const [reference,setReference] = useState('')
+  const [preferredAt,setPreferredAt] = useState('')
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  useEffect(() => {
+    apiRequest<{formats:BookingFormat[]}>('/api/bookings').then(data=>{setFormats(data.formats);if(data.formats[0])setFormatId(data.formats[0].id)}).catch(()=>navigate('/login',{replace:true}))
+  },[navigate])
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError('')
+    try{
+      await apiRequest('/api/bookings',{method:'POST',body:JSON.stringify({formatId,type,note,superChatReference:reference,preferredAt:preferredAt||undefined})})
+      navigate('/account/bookings')
+    }catch(err){setError(err instanceof Error?err.message:'Booking request could not be submitted.')}
+    finally{setBusy(false)}
+  }
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / CUSTOM ROOM</div><h1>REQUEST YOUR <em>MATCH.</em></h1><p className="inner-intro">Submit a request for the KTR team to review. Free and Super Chat requests both require manual approval. A Super Chat does not guarantee a booking.</p>
+    <form className="auth-form" onSubmit={submit}>
+      <label>MATCH FORMAT<select required value={formatId} onChange={e=>setFormatId(e.target.value)}>{formats.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+      <label>REQUEST TYPE<select value={type} onChange={e=>setType(e.target.value)}><option value="free">Free request</option><option value="super_chat">YouTube Super Chat context</option></select></label>
+      {type==='super_chat' && <label>LIVE / SUPER CHAT REFERENCE<input value={reference} onChange={e=>setReference(e.target.value)} placeholder="Stream link or message reference"/></label>}
+      <label>PREFERRED DATE & TIME<input type="datetime-local" value={preferredAt} onChange={e=>setPreferredAt(e.target.value)}/></label>
+      <label>NOTE TO ADMIN<input maxLength={500} value={note} onChange={e=>setNote(e.target.value)} placeholder="Availability or relevant context"/></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="button button-pink auth-submit" disabled={busy||!formatId}>{busy?'SUBMITTING…':'SUBMIT FOR ADMIN REVIEW'} <ArrowRight size={16}/></button>
+    </form>
+  </main>
+}
+
+function MyBookingsPage() {
+  const navigate=useNavigate()
+  const [bookings,setBookings]=useState<PlayerBooking[]>([])
+  const [loading,setLoading]=useState(true)
+  useEffect(()=>{apiRequest<{bookings:PlayerBooking[]}>('/api/bookings').then(data=>setBookings(data.bookings)).catch(()=>navigate('/login',{replace:true})).finally(()=>setLoading(false))},[navigate])
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / CUSTOM MATCHES</div><h1>MY <em>REQUESTS.</em></h1><p className="inner-intro">Track admin review, match scheduling and published results. Room details appear only after the admin publishes them.</p>
+    {loading?<EmptyPanel title="Loading your bookings" detail="Retrieving your account records."/>:bookings.length===0?<EmptyPanel title="No custom-room requests yet" detail="Your submitted requests will appear here."/>:<div className="public-grid">{bookings.map(b=><article className="public-card" key={b.id}><div className="public-card-top"><span>{b.id.slice(0,8).toUpperCase()}</span><b>{b.review_status.replaceAll('_',' ').toUpperCase()}</b></div><h2>{b.format_label || 'Custom match'}</h2><p className="public-meta">{b.type.replaceAll('_',' ').toUpperCase()} · {b.match_status.replaceAll('_',' ').toUpperCase()}</p>{b.scheduled_at&&<p className="public-detail">Scheduled: {new Date(b.scheduled_at).toLocaleString()}</p>}{b.player_decision_note&&<p className="public-detail">Admin update: {b.player_decision_note}</p>}{b.result_published&&b.outcome&&<p className="public-detail">Official result: {b.outcome.toUpperCase()}</p>}{b.room_id&&<div className="credential-panel"><strong>ROOM ACCESS</strong><p>Room ID: {b.room_id}</p><p>Password: {b.room_password}</p>{b.instructions&&<p>{b.instructions}</p>}</div>}</article>)}</div>}
+  </main>
+}
+
 function App() {
   return <div className="app-shell"><Header/><Routes>
     <Route path="/" element={<Home/>}/>
@@ -199,6 +286,9 @@ function App() {
     <Route path="/login" element={<AuthPage/>}/>
     <Route path="/register" element={<AuthPage register/>}/>
     <Route path="/account" element={<AccountPage/>}/>
+    <Route path="/account/profile" element={<ProfilePage/>}/>
+    <Route path="/account/book" element={<BookMatchPage/>}/>
+    <Route path="/account/bookings" element={<MyBookingsPage/>}/>
     <Route path="*" element={<ListingPage eyebrow="404 / OFF ROUTE" title="PAGE NOT" description="This destination is not available."/>}/>
   </Routes><footer className="site-footer"><Link to="/" className="footer-brand">KTR<span>.</span> ESPORTS</Link><span>COMPETE WITH CHARACTER.</span><span>© 2027 KANTHARI GAMING</span></footer></div>
 }
