@@ -189,7 +189,7 @@ function AccountPage() {
     navigate('/')
   }
   if (loading || !user) return <main className="inner-page"><div className="eyebrow">PLAYER ACCESS</div><h1>LOADING <em>PROFILE.</em></h1></main>
-  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><Link to="/account/tournaments" className="button button-outline">MY TOURNAMENTS</Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
 }
 type PublicTournament={id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;starts_at:string|null;registration_open_at:string|null;registration_close_at:string|null}
 function TournamentDetailPage(){
@@ -363,6 +363,17 @@ function AdminPage(){
   </main>
 }
 
+type PlayerRegistration={id:string;tournament_id:string;status:string;title:string;slug:string;mode:string;format:string;starts_at:string|null}
+function MyTournamentsPage(){
+  const navigate=useNavigate()
+  const [items,setItems]=useState<PlayerRegistration[]>([])
+  const [loading,setLoading]=useState(true)
+  useEffect(()=>{apiRequest<{registrations:PlayerRegistration[]}>('/api/tournaments').then(data=>setItems(data.registrations)).catch(()=>navigate('/login',{replace:true})).finally(()=>setLoading(false))},[navigate])
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / COMPETITIVE</div><h1>MY <em>TOURNAMENTS.</em></h1><p className="inner-intro">Track solo entries, team registrations and approval status.</p>
+    {loading?<EmptyPanel title="Loading registrations" detail="Retrieving your tournament activity."/>:items.length===0?<EmptyPanel title="No tournament entries yet" detail="Explore the tournament hub and register for an open competition."/>:<div className="public-grid">{items.map(r=><article className="public-card" key={r.id}><div className="public-card-top"><span>{r.mode.toUpperCase()} · {r.format.toUpperCase()}</span><b>{r.status.toUpperCase()}</b></div><h2>{r.title}</h2>{r.starts_at&&<p className="public-detail">{new Date(r.starts_at).toLocaleString()}</p>}<Link to={`/tournaments/${r.slug}`} className="mini-link">VIEW TOURNAMENT <ArrowRight size={14}/></Link></article>)}</div>}
+  </main>
+}
+
 type PlayerTeam={id:string;name:string;tag:string|null;description:string|null;member_count:number;is_captain:boolean}
 type TeamInvite={id:string;team_id:string;status:string;created_at:string;team_name:string;inviter_name:string|null}
 
@@ -503,6 +514,7 @@ function App() {
     <Route path="/account/book" element={<BookMatchPage/>}/>
     <Route path="/account/bookings" element={<MyBookingsPage/>}/>
     <Route path="/account/teams" element={<AccountTeamsPage/>}/>
+    <Route path="/account/tournaments" element={<MyTournamentsPage/>}/>
     <Route path="/admin" element={<AdminPage/>}/>
     <Route path="/admin/tournaments" element={<AdminTournamentsPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
