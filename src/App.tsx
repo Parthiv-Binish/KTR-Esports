@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import {
-  ArrowDownRight, ArrowRight, ChevronDown, CircleDot, Crosshair,
+  ArrowDownRight, ArrowRight, Crosshair,
   Gamepad2, Menu, Radio, Shield, Swords, Trophy, Users, X,
 } from 'lucide-react'
 
