@@ -47,6 +47,8 @@ export default async function handler(request: Request): Promise<Response> {
     const team = await user.sql`SELECT id,name FROM teams WHERE id=${teamId} AND captain_user_id=${user.id} LIMIT 1`
     if (!team[0]) return json({ error: 'TEAM_CAPTAIN_REQUIRED' }, 403)
     const members = await user.sql`SELECT user_id FROM team_members WHERE team_id=${teamId} ORDER BY joined_at`
+    const requiredSize = tournament.format === 'duo' ? 2 : tournament.format === 'squad' ? 4 : 1
+    if (members.length !== requiredSize) return json({ error: 'TEAM_ROSTER_SIZE_MISMATCH', message: `This format requires exactly ${requiredSize} registered team member(s).` }, 409)
     rosterSnapshot = JSON.stringify({ team: team[0].name, members: members.map(m => m.user_id) })
   }
 
