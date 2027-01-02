@@ -67,3 +67,11 @@
 .admin-tournament-form .admin-wide{grid-column:1/-1}
 .admin-tournament-form button{justify-self:start}
 @media(max-width:650px){.admin-tournament-form{grid-template-columns:1fr;padding:18px}.admin-tournament-form .admin-wide{grid-column:auto}.admin-tournament-form button{width:100%}}
+
+.admin-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 26px}
+.admin-tool-grid>label,.admin-tool-form{display:grid;gap:10px;align-content:start;padding:18px;background:#111015;border:1px solid #ffffff14;color:#c9c3ce;font-size:8px;font-weight:800;letter-spacing:1.1px}
+.admin-tool-form strong{color:var(--pink2);font-size:9px;letter-spacing:1.4px}
+.admin-tool-form input,.admin-tool-form select,.admin-tool-form textarea,.admin-tool-grid>label select{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid #39333e;background:#0b0a0f;color:#f5f1f6;font:500 11px 'DM Sans'}
+.admin-tool-form textarea{height:75px;padding:10px;resize:vertical}
+.admin-tool-form .button{justify-self:start}
+@media(max-width:700px){.admin-tool-grid{grid-template-columns:1fr}.admin-tool-form .button{width:100%}}
