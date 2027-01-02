@@ -407,8 +407,8 @@ function AccountTeamsPage(){
 }
 
 type AdminTournament = {id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;require_approval:boolean;starts_at:string|null}
-type AdminRegistration = {id:string;tournament_id:string;status:string;tournament_title:string;display_name:string|null;free_fire_ign:string|null;free_fire_uid:string|null;team_name:string|null}
-type AdminTournamentMatch = {id:string;tournament_id:string;round_id:string|null;title:string;scheduled_at:string|null;map_name:string|null;status:string;results_verified:boolean;result_published:boolean;room_published:boolean;tournament_title:string}
+type AdminRegistration = {id:string;tournament_id:string;team_id:string|null;status:string;tournament_title:string;display_name:string|null;free_fire_ign:string|null;free_fire_uid:string|null;team_name:string|null}
+type AdminTournamentMatch = {id:string;tournament_id:string;round_id:string|null;title:string;scheduled_at:string|null;map_name:string|null;status:string;results_verified:boolean;result_published:boolean;room_published:boolean;tournament_title:string;mode:string;team_one_id:string|null;team_two_id:string|null;team_one_score:number|null;team_two_score:number|null;winner_team_id:string|null}
 type AdminRound = {id:string;tournament_id:string;name:string;order_no:number;status:string}
 type AdminEntrant = {user_id:string;display_name:string;free_fire_ign:string|null;free_fire_uid:string|null;tournament_id:string}
 
@@ -435,6 +435,13 @@ function AdminTournamentsPage(){
   const [tournamentRoomIds,setTournamentRoomIds]=useState<Record<string,string>>({})
   const [tournamentRoomPasswords,setTournamentRoomPasswords]=useState<Record<string,string>>({})
   const [tournamentRoomPublish,setTournamentRoomPublish]=useState<Record<string,boolean>>({})
+  const [csMatch,setCsMatch]=useState('')
+  const [csTeamOne,setCsTeamOne]=useState('')
+  const [csTeamTwo,setCsTeamTwo]=useState('')
+  const [csScoreOne,setCsScoreOne]=useState('0')
+  const [csScoreTwo,setCsScoreTwo]=useState('0')
+  const [csWinner,setCsWinner]=useState('')
+  const [csNotes,setCsNotes]=useState('')
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -498,6 +505,9 @@ function AdminTournamentsPage(){
         </form>
         <form className="admin-tool-form" onSubmit={e=>{e.preventDefault();void act({action:'save_scoring_rules',tournamentId:selectedTournament,killPoints,placementPoints})}}>
           <strong>SCORING RULES</strong><label>KILL POINTS<input type="number" min="0" max="100" value={killPoints} onChange={e=>setKillPoints(e.target.value)}/></label><label>PLACEMENT POINTS JSON<textarea value={placementPoints} onChange={e=>setPlacementPoints(e.target.value)}/></label><button className="button button-outline" disabled={busy||!selectedTournament}>SAVE RULE VERSION</button>
+        </form>
+        <form className="admin-tool-form" onSubmit={e=>{e.preventDefault();void act({action:'save_cs_result',tournamentId:selectedTournament,matchId:csMatch,teamOneId:csTeamOne,teamTwoId:csTeamTwo,teamOneScore:csScoreOne,teamTwoScore:csScoreTwo,winnerTeamId:csWinner,seriesNotes:csNotes})}}>
+          <strong>CLASH SQUAD SERIES RESULT</strong><select required value={csMatch} onChange={e=>setCsMatch(e.target.value)}><option value="">Select CS match</option>{matches.filter(m=>m.tournament_id===selectedTournament&&m.mode==='cs').map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select><select required value={csTeamOne} onChange={e=>setCsTeamOne(e.target.value)}><option value="">Team one</option>{registrations.filter(r=>r.tournament_id===selectedTournament&&r.team_id).map(r=><option key={r.team_id} value={r.team_id!}>{r.team_name||r.team_id}</option>)}</select><select required value={csTeamTwo} onChange={e=>setCsTeamTwo(e.target.value)}><option value="">Team two</option>{registrations.filter(r=>r.tournament_id===selectedTournament&&r.team_id&&r.team_id!==csTeamOne).map(r=><option key={r.team_id} value={r.team_id!}>{r.team_name||r.team_id}</option>)}</select><input type="number" min="0" max="99" value={csScoreOne} onChange={e=>setCsScoreOne(e.target.value)} aria-label="Team one score"/><input type="number" min="0" max="99" value={csScoreTwo} onChange={e=>setCsScoreTwo(e.target.value)} aria-label="Team two score"/><select value={csWinner} onChange={e=>setCsWinner(e.target.value)}><option value="">Draw / no winner</option><option value={csTeamOne}>Team one wins</option><option value={csTeamTwo}>Team two wins</option></select><input value={csNotes} onChange={e=>setCsNotes(e.target.value)} placeholder="Series / map notes"/><button className="button button-pink" disabled={busy||!selectedTournament||!csMatch||!csTeamOne||!csTeamTwo}>SAVE CS RESULT</button>
         </form>
         <form className="admin-tool-form" onSubmit={e=>{e.preventDefault();void act({action:'save_player_stats',tournamentId:selectedTournament,matchId:statsMatch,playerId:statsPlayer,kills:statsKills,placement:statsPlacement,notes:statsNote})}}>
           <strong>ENTER PLAYER RESULT</strong><select required value={statsMatch} onChange={e=>setStatsMatch(e.target.value)}><option value="">Select match</option>{matches.filter(m=>m.tournament_id===selectedTournament).map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select><select required value={statsPlayer} onChange={e=>setStatsPlayer(e.target.value)}><option value="">Select registered player</option>{players.filter(p=>p.tournament_id===selectedTournament).map(p=><option key={p.user_id} value={p.user_id}>{p.display_name} · {p.free_fire_ign||'IGN pending'}</option>)}</select><input type="number" min="0" max="99" value={statsKills} onChange={e=>setStatsKills(e.target.value)} aria-label="Kills"/><input type="number" min="1" max="100" value={statsPlacement} onChange={e=>setStatsPlacement(e.target.value)} aria-label="Placement"/><input value={statsNote} onChange={e=>setStatsNote(e.target.value)} placeholder="Admin notes"/><button className="button button-pink" disabled={busy||!selectedTournament}>SAVE PLAYER STATS</button>
