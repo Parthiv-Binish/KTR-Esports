@@ -7,7 +7,7 @@ export default async function handler(request: Request): Promise<Response> {
   if (!isAdmin(user)) return json({ error: 'FORBIDDEN' }, 403)
 
   if (request.method === 'GET') {
-    const [tournaments, registrations] = await Promise.all([
+    const [tournaments, registrations, matches, rounds, scoringRules, players] = await Promise.all([
       user.sql`SELECT id,title,slug,description,mode,format,status,capacity,registered_count,require_approval,
         registration_open_at,registration_close_at,starts_at,rules_text,created_at
         FROM tournaments ORDER BY created_at DESC LIMIT 100`,
@@ -17,8 +17,19 @@ export default async function handler(request: Request): Promise<Response> {
         LEFT JOIN player_profiles p ON p.user_id=r.player_id
         LEFT JOIN teams tm ON tm.id=r.team_id
         ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,r.created_at ASC LIMIT 200`,
+      user.sql`SELECT tm.id,tm.tournament_id,tm.round_id,tm.title,tm.scheduled_at,tm.map_name,tm.status,
+        tm.results_verified,tm.result_published,t.title AS tournament_title
+        FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
+        ORDER BY tm.scheduled_at DESC NULLS LAST LIMIT 200`,
+      user.sql`SELECT id,tournament_id,name,order_no,status FROM tournament_rounds ORDER BY tournament_id,order_no`,
+      user.sql`SELECT DISTINCT ON (tournament_id) tournament_id,version,kill_points,placement_points
+        FROM scoring_rules WHERE active=true ORDER BY tournament_id,version DESC`,
+      user.sql`SELECT DISTINCT p.user_id,p.display_name,p.free_fire_ign,p.free_fire_uid,r.tournament_id
+        FROM tournament_registrations r
+        JOIN player_profiles p ON p.user_id=r.player_id OR p.user_id IN (SELECT user_id FROM team_members WHERE team_id=r.team_id)
+        WHERE r.status='approved' ORDER BY r.tournament_id,p.display_name`,
     ])
-    return json({ tournaments, registrations })
+    return json({ tournaments, registrations, matches, rounds, scoringRules, players })
   }
 
   if (request.method === 'POST') {
