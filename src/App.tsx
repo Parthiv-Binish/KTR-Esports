@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { authClient } from './lib/auth'
 import { apiRequest } from './lib/api'
 import {
@@ -118,6 +118,7 @@ function ListingPage({ eyebrow, title, description, dataKey }: { eyebrow: string
           <h2>{name}</h2>
           {meta.length > 0 && <p className="public-meta">{meta.join(' · ')}</p>}
           {detail && <p className="public-detail">{String(detail)}</p>}
+          {dataKey==='tournaments'&&item.slug&&<Link className="mini-link" to={`/tournaments/${String(item.slug)}`}>VIEW COMPETITION <ArrowRight size={14}/></Link>}
         </article>
       })}</div>}
   </main>
@@ -190,6 +191,49 @@ function AccountPage() {
   if (loading || !user) return <main className="inner-page"><div className="eyebrow">PLAYER ACCESS</div><h1>LOADING <em>PROFILE.</em></h1></main>
   return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
 }
+type PublicTournament={id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;starts_at:string|null;registration_open_at:string|null;registration_close_at:string|null}
+function TournamentDetailPage(){
+  const {slug}=useParams()
+  const navigate=useNavigate()
+  const [tournament,setTournament]=useState<PublicTournament|null>(null)
+  const [teams,setTeams]=useState<PlayerTeam[]>([])
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const [teamId,setTeamId]=useState('')
+  useEffect(()=>{
+    let active=true
+    fetch('/api/public').then(r=>{if(!r.ok)throw new Error('Unable to load tournament');return r.json() as Promise<{tournaments:PublicTournament[]}>})
+      .then(data=>{if(active)setTournament(data.tournaments.find(t=>t.slug===slug)||null)})
+      .catch(err=>{if(active)setError(err instanceof Error?err.message:'Tournament unavailable.')})
+      .finally(()=>{if(active)setLoading(false)})
+    authClient.getSession().then(async({data})=>{if(data?.user){const result=await apiRequest<{teams:PlayerTeam[]}>('/api/teams');if(active){setTeams(result.teams);if(result.teams[0])setTeamId(result.teams[0].id)}}}).catch(()=>{})
+    return()=>{active=false}
+  },[slug])
+  async function register(){
+    if(!tournament)return
+    setBusy(true);setError('')
+    try{
+      const session=await authClient.getSession()
+      if(!session.data?.user){navigate('/login');return}
+      await apiRequest('/api/tournaments',{method:'POST',body:JSON.stringify({tournamentId:tournament.id,participation:tournament.format==='solo'?'solo':'team',teamId:teamId||undefined})})
+      setError('Registration submitted successfully. You can track it from your player portal.')
+    }catch(err){setError(err instanceof Error?err.message:'Registration could not be submitted.')}
+    finally{setBusy(false)}
+  }
+  if(loading)return <main className="inner-page"><div className="eyebrow">COMPETITION DETAIL</div><h1>LOADING <em>EVENT.</em></h1></main>
+  if(!tournament)return <main className="inner-page"><div className="eyebrow">COMPETITION DETAIL</div><h1>EVENT NOT <em>FOUND.</em></h1><p className="inner-intro">This tournament is not published or is no longer available.</p><Link to="/tournaments" className="button button-outline">BACK TO TOURNAMENTS</Link></main>
+  return <main className="inner-page"><div className="eyebrow">KTR COMPETITIVE CIRCUIT / {tournament.mode.toUpperCase()}</div><h1>{tournament.title.toUpperCase()} <em>OPEN.</em></h1><p className="inner-intro">{tournament.description||'Official KTR Esports competition. Review the format, dates and entry requirements before registering.'}</p>
+    <div className="tournament-overview"><div><span>MODE</span><b>{tournament.mode.toUpperCase()}</b></div><div><span>FORMAT</span><b>{tournament.format.toUpperCase()}</b></div><div><span>SLOTS</span><b>{tournament.registered_count} / {tournament.capacity}</b></div><div><span>STATUS</span><b>{tournament.status.toUpperCase()}</b></div></div>
+    {tournament.starts_at&&<p className="public-detail">Starts: {new Date(tournament.starts_at).toLocaleString()}</p>}
+    {tournament.registration_open_at&&<p className="public-detail">Registration opens: {new Date(tournament.registration_open_at).toLocaleString()}</p>}
+    {tournament.registration_close_at&&<p className="public-detail">Registration closes: {new Date(tournament.registration_close_at).toLocaleString()}</p>}
+    {tournament.format!=='solo'&&<label className="team-picker">REGISTER TEAM<select value={teamId} onChange={e=>setTeamId(e.target.value)}><option value="">Select a team you captain</option>{teams.filter(t=>t.is_captain).map(t=><option key={t.id} value={t.id}>{t.name} · {t.member_count} players</option>)}</select></label>}
+    <div className="admin-actions"><button className="button button-pink" disabled={busy||tournament.status!=='published'||tournament.registered_count>=tournament.capacity||(tournament.format!=='solo'&&!teamId)} onClick={()=>void register()}>{busy?'SUBMITTING…':'REGISTER FOR COMPETITION'} <ArrowRight size={16}/></button><Link to="/account/tournaments" className="button button-outline">MY REGISTRATIONS</Link></div>
+    {error&&<div className="notice tournament-notice"><Shield size={18}/>{error}</div>}
+  </main>
+}
+
 type PlayerProfile = { display_name: string; free_fire_ign: string | null; free_fire_uid: string | null; avatar_url: string | null; bio: string | null }
 
 function ProfilePage() {
@@ -447,6 +491,7 @@ function AdminTournamentsPage(){
 function App() {
   return <div className="app-shell"><Header/><Routes>
     <Route path="/" element={<Home/>}/>
+    <Route path="/tournaments/:slug" element={<TournamentDetailPage/>}/>
     <Route path="/tournaments" element={<ListingPage eyebrow="01 / COMPETITIVE" title="TOURNAMENT" description="Discover Free Fire competitions, registration windows, match schedules and verified standings." dataKey="tournaments"/>}/>
     <Route path="/matches" element={<ListingPage eyebrow="02 / LIVE OPERATIONS" title="MATCH" description="Follow upcoming fixtures, live match operations and published match results." dataKey="matches"/>}/>
     <Route path="/leaderboards" element={<ListingPage eyebrow="03 / PLAYER PERFORMANCE" title="LEADERBOARD" description="Official player rankings, team standings, kills and tournament points." dataKey="leaderboard"/>}/>
