@@ -43,6 +43,10 @@ function EmptyPanel({ title, detail }: { title: string; detail: string }) {
 function Home() {
   const [publicData,setPublicData]=useState<{tournaments:PublicItem[];matches:PublicItem[];leaderboard:PublicItem[];teamLeaderboard:PublicItem[]}|null>(null)
   useEffect(()=>{fetch('/api/public').then(r=>{if(!r.ok)throw new Error('Public records unavailable');return r.json() as Promise<typeof publicData>}).then(data=>setPublicData(data)).catch(()=>setPublicData(null))},[])
+  const rankingItems: PublicItem[] = [
+    ...(publicData?.leaderboard||[]).slice(0,3).map(p=>({...p,entry_type:'PLAYER'})),
+    ...(publicData?.teamLeaderboard||[]).slice(0,3).map(p=>({...p,entry_type:'TEAM'})),
+  ]
   return <>
     <section className="hero">
       <div className="hero-grid" />
@@ -83,7 +87,7 @@ function Home() {
 
     <section className="section-block">
       <div className="section-heading"><div><div className="eyebrow">03 / THE RANKINGS</div><h2>MAKE IT <em>COUNT.</em></h2></div><Link to="/leaderboards" className="text-link">FULL RANKINGS <ArrowRight size={15}/></Link></div>
-      {(publicData?.leaderboard?.length||publicData?.teamLeaderboard?.length)?<div className="public-grid">{[...(publicData?.leaderboard||[]).slice(0,3).map((p):PublicItem=>({...p,entry_type:'PLAYER'})),...(publicData?.teamLeaderboard||[]).slice(0,3).map((p):PublicItem=>({...p,entry_type:'TEAM'}))].slice(0,4).map((p,i)=><article className="public-card" key={String(p.user_id||p.id||i)}><div className="public-card-top"><span>{String(p.entry_type)}</span><b>#{i+1}</b></div><h2>{String(p.display_name||p.name||'Competitor')}</h2><p className="public-meta">{String(p.points||0)} POINTS · {String(p.kills||0)} KILLS</p></article>)}</div>:<EmptyPanel title="Rankings are getting ready" detail="Official player and team standings will appear after results are verified and published."/>}
+      {rankingItems.length?<div className="public-grid">{rankingItems.slice(0,4).map((p,i)=><article className="public-card" key={String(p.user_id||p.id||i)}><div className="public-card-top"><span>{String(p.entry_type)}</span><b>#{i+1}</b></div><h2>{String(p.display_name||p.name||'Competitor')}</h2><p className="public-meta">{String(p.points||0)} POINTS · {String(p.kills||0)} KILLS</p></article>)}</div>:<EmptyPanel title="Rankings are getting ready" detail="Official player and team standings will appear after results are verified and published."/>}
     </section>
     <section className="join-strip"><div><div className="eyebrow">YOUR PLACE IS WAITING</div><h2>PLAY WITH <em>PURPOSE.</em></h2></div><Link to="/register" className="button button-pink">Create player account <ArrowRight size={17}/></Link></section>
   </>
