@@ -98,7 +98,7 @@ function ListingPage({ eyebrow, title, description, dataKey }: { eyebrow: string
         if (!response.ok) throw new Error('Public data unavailable')
         return response.json() as Promise<Record<string, PublicItem[]>>
       })
-      .then(data => { if (active) setItems(data[dataKey] || []) })
+      .then(data => { if (active) { const list = data[dataKey] || []; const combined = dataKey === 'leaderboard' ? [...list.map(item => ({...item, entry_type:'PLAYER'})), ...(data.teamLeaderboard || []).map(item => ({...item, entry_type:'TEAM'}))] : list; setItems(combined.sort((a,b)=>Number(b.points||0)-Number(a.points||0))) } })
       .catch(() => { if (active) setFailed(true) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -114,7 +114,7 @@ function ListingPage({ eyebrow, title, description, dataKey }: { eyebrow: string
         const meta = [item.mode, item.format, item.member_count !== undefined ? `${item.member_count} MEMBERS` : null, item.scheduled_at ? new Date(String(item.scheduled_at)).toLocaleString() : item.starts_at ? new Date(String(item.starts_at)).toLocaleString() : null].filter(Boolean).map(String)
         const detail = item.description ?? item.outcome ?? (item.points !== undefined ? `${item.points} POINTS · ${item.kills ?? 0} KILLS` : '')
         return <article className="public-card" key={String(item.id ?? index)}>
-          <div className="public-card-top"><span>{dataKey.replace('leaderboard','rankings').toUpperCase()}</span>{status && <b>{status}</b>}</div>
+          <div className="public-card-top"><span>{dataKey==='leaderboard'?String(item.entry_type||'PLAYER')+' RANKING':dataKey.replace('leaderboard','rankings').toUpperCase()}</span>{status && <b>{status}</b>}</div>
           <h2>{name}</h2>
           {meta.length > 0 && <p className="public-meta">{meta.join(' · ')}</p>}
           {item.team_one_score !== undefined && item.team_one_score !== null && <p className="public-detail">{String(item.team_one_name||'Team 1')} {String(item.team_one_score)} — {String(item.team_two_score)} {String(item.team_two_name||'Team 2')}</p>}
