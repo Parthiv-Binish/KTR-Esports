@@ -127,7 +127,7 @@ export default async function handler(request: Request): Promise<Response> {
           SELECT id,tournament_id FROM tournament_registrations WHERE id=${registrationId} AND status='waitlisted' FOR UPDATE
         ), slot AS (
           UPDATE tournaments t SET registered_count=registered_count+1,updated_at=now()
-          FROM candidate c WHERE t.id=c.tournament_id AND t.registered_count<t.capacity RETURNING t.id
+          FROM candidate c WHERE t.id=c.tournament_id AND t.registered_count<t.capacity AND t.roster_locked=false RETURNING t.id
         )
         UPDATE tournament_registrations r SET status='approved'
         FROM candidate c,slot s WHERE r.id=c.id AND r.status='waitlisted' RETURNING r.id,r.tournament_id`
