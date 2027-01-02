@@ -48,17 +48,22 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   const id = randomUUID()
-  const state = tournament.require_approval ? 'pending' : 'approved'
   try {
-    await user.sql.transaction([
-      user.sql`UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
+    const rows = await user.sql`WITH capacity AS (
+        UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
         WHERE id=${tournamentId} AND status='published' AND registered_count<capacity
           AND (registration_open_at IS NULL OR registration_open_at<=now())
-          AND (registration_close_at IS NULL OR registration_close_at>now())`,
-      user.sql`INSERT INTO tournament_registrations(id,tournament_id,player_id,team_id,status,roster_snapshot)
-        VALUES (${id},${tournamentId},${playerId},${teamId},${state}::registration_status,${rosterSnapshot}::jsonb)`,
-    ])
-    return json({ registration: { id, status: state } }, 201)
+          AND (registration_close_at IS NULL OR registration_close_at>now())
+        RETURNING require_approval
+      )
+      INSERT INTO tournament_registrations(id,tournament_id,player_id,team_id,status,roster_snapshot)
+      SELECT ${id},${tournamentId},${playerId},${teamId},
+        CASE WHEN require_approval THEN 'pending'::registration_status ELSE 'approved'::registration_status END,
+        ${rosterSnapshot}::jsonb
+      FROM capacity
+      RETURNING id,status`
+    if (!rows[0]) return json({ error: 'REGISTRATION_CLOSED_OR_FULL' }, 409)
+    return json({ registration: rows[0] }, 201)
   } catch {
     return json({ error: 'REGISTRATION_FAILED', message: 'The slot may be full or you may already be registered.' }, 409)
   }
