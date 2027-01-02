@@ -276,7 +276,7 @@ function MyBookingsPage() {
   </main>
 }
 
-type AdminBooking = { id:string; user_id:string; player_ign:string|null; player_uid:string|null; type:string; review_status:string; match_status:string; request_note:string|null; super_chat_reference:string|null; preferred_at:string|null; scheduled_at:string|null; created_at:string; format_label:string|null; display_name:string|null; free_fire_ign:string|null; free_fire_uid:string|null }
+type AdminBooking = { id:string; user_id:string; player_ign:string|null; player_uid:string|null; type:string; review_status:string; match_status:string; request_note:string|null; super_chat_reference:string|null; preferred_at:string|null; scheduled_at:string|null; created_at:string; format_label:string|null; display_name:string|null; free_fire_ign:string|null; free_fire_uid:string|null; result_outcome:string|null; result_verified:boolean; result_published:boolean }
 
 function AdminPage(){
   const [bookings,setBookings]=useState<AdminBooking[]>([])
@@ -311,7 +311,7 @@ function AdminPage(){
         {b.match_status==='upcoming'&&<button className="button button-pink" disabled={!!busy} onClick={()=>void act(b.id,'start')}>START MATCH</button>}
         {(b.match_status==='in_progress'||b.match_status==='completed')&&<><select aria-label="Match outcome" value={outcome[b.id]||'booyah'} onChange={e=>setOutcome({...outcome,[b.id]:e.target.value})}><option value="booyah">Booyah</option><option value="defeat">Defeat</option><option value="draw">Draw</option><option value="no_result">No result</option></select><button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'save_result',{outcome:outcome[b.id]||'booyah'})}>SAVE RESULT DRAFT</button></>}
         {b.match_status==='in_progress'&&<button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'complete')}>MARK COMPLETED</button>}
-        {b.match_status==='completed'&&<button className="button button-pink" disabled={!!busy} onClick={()=>void act(b.id,'publish_result')}>PUBLISH RESULT</button>}
+        {b.match_status==='completed'&&<><span className="admin-result-state">{b.result_outcome?b.result_outcome.toUpperCase():'NO RESULT ENTERED'} · {b.result_verified?'VERIFIED':'UNVERIFIED'} · {b.result_published?'PUBLISHED':'UNPUBLISHED'}</span>{!b.result_verified&&<button className="button button-outline" disabled={!!busy||!b.result_outcome} onClick={()=>void act(b.id,'verify_result')}>VERIFY RESULT</button>}{b.result_verified&&!b.result_published&&<button className="button button-pink" disabled={!!busy} onClick={()=>void act(b.id,'publish_result')}>PUBLISH RESULT</button>}</>}
         {b.review_status==='approved'&&b.match_status!=='completed'&&b.match_status!=='cancelled'&&<button className="button button-outline" disabled={!!busy} onClick={()=>void act(b.id,'cancel')}>CANCEL MATCH</button>}
         {busy.startsWith(b.id)&&<span className="admin-working">SAVING…</span>}
       </div>
