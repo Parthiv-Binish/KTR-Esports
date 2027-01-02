@@ -94,5 +94,78 @@ export default async function handler(request: Request): Promise<Response> {
     return json({matchId:id},201)
   }
 
+  if(action==='save_scoring_rules'){
+    if(!tournamentId)return json({error:'TOURNAMENT_REQUIRED'},400)
+    let placementPoints:Record<string,number>
+    try{placementPoints=JSON.parse((body as typeof body & {placementPoints?:string}).placementPoints||'{}') as Record<string,number>}catch{return json({error:'INVALID_PLACEMENT_POINTS'},400)}
+    const killPoints=Number((body as typeof body & {killPoints?:number}).killPoints??1)
+    if(!Number.isInteger(killPoints)||killPoints<0||killPoints>100)return json({error:'INVALID_KILL_POINTS'},400)
+    if(Object.entries(placementPoints).some(([rank,points])=>!/^\\d+$/.test(rank)||!Number.isInteger(points)||points<0||points>1000))return json({error:'INVALID_PLACEMENT_POINTS'},400)
+    const previous=await user.sql`SELECT COALESCE(MAX(version),0)::int AS version FROM scoring_rules WHERE tournament_id=${tournamentId}`
+    const version=Number(previous[0]?.version||0)+1
+    await user.sql.transaction([
+      user.sql`UPDATE scoring_rules SET active=false WHERE tournament_id=${tournamentId}`,
+      user.sql`INSERT INTO scoring_rules(id,tournament_id,version,kill_points,placement_points,config,active)
+        VALUES(${randomUUID()},${tournamentId},${version},${killPoints},${JSON.stringify(placementPoints)}::jsonb,
+          ${JSON.stringify({configuredBy:user.id})}::jsonb,true)`,
+      user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+        VALUES(${randomUUID()},${user.id},'save_scoring_rules','tournament',${tournamentId},${JSON.stringify({version,killPoints,placementPoints})},${body.reason||null})`,
+    ])
+    return json({ok:true,version})
+  }
+
+  if(action==='save_player_stats'){
+    const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
+    const playerId=(body as typeof body & {playerId?:string}).playerId?.trim()
+    const kills=Number((body as typeof body & {kills?:number}).kills)
+    const placement=Number((body as typeof body & {placement?:number}).placement)
+    const notes=(body as typeof body & {notes?:string}).notes?.trim().slice(0,500)||null
+    if(!tournamentId||!matchId||!playerId||!Number.isInteger(kills)||kills<0||kills>99||!Number.isInteger(placement)||placement<1||placement>100)return json({error:'INVALID_PLAYER_STATS'},400)
+    const match=await user.sql`SELECT id FROM tournament_matches WHERE id=${matchId} AND tournament_id=${tournamentId} LIMIT 1`
+    if(!match[0])return json({error:'TOURNAMENT_MATCH_NOT_FOUND'},404)
+    const rules=await user.sql`SELECT kill_points,placement_points FROM scoring_rules WHERE tournament_id=${tournamentId} AND active=true ORDER BY version DESC LIMIT 1`
+    if(!rules[0])return json({error:'SCORING_RULES_REQUIRED'},409)
+    const placementMap=(rules[0].placement_points||{}) as Record<string,number>
+    const killPoints=kills*Number(rules[0].kill_points)
+    const placementPoints=Number(placementMap[String(placement)]||0)
+    const totalPoints=killPoints+placementPoints
+    await user.sql`INSERT INTO match_player_stats(id,tournament_match_id,player_id,kills,placement,placement_points,kill_points,total_points,notes,entered_by,verified)
+      VALUES(${randomUUID()},${matchId},${playerId},${kills},${placement},${placementPoints},${killPoints},${totalPoints},${notes},${user.id},false)
+      ON CONFLICT(tournament_match_id,player_id) DO UPDATE SET kills=EXCLUDED.kills,placement=EXCLUDED.placement,
+        placement_points=EXCLUDED.placement_points,kill_points=EXCLUDED.kill_points,total_points=EXCLUDED.total_points,
+        notes=EXCLUDED.notes,entered_by=EXCLUDED.entered_by,verified=false,created_at=now()`
+    await user.sql`UPDATE tournament_matches SET results_verified=false,results_verified_by=null,results_verified_at=null,result_published=false,status='completed' WHERE id=${matchId}`
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+      VALUES(${randomUUID()},${user.id},'save_player_stats','tournament_match',${matchId},${JSON.stringify({playerId,kills,placement,killPoints,placementPoints,totalPoints})},${body.reason||null})`
+    return json({ok:true,killPoints,placementPoints,totalPoints})
+  }
+
+  if(action==='verify_tournament_match'){
+    const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
+    if(!tournamentId||!matchId)return json({error:'MATCH_REQUIRED'},400)
+    const stats=await user.sql`SELECT count(*)::int AS total FROM match_player_stats WHERE tournament_match_id=${matchId}`
+    if(!stats[0]||Number(stats[0].total)===0)return json({error:'MATCH_STATS_REQUIRED'},409)
+    await user.sql.transaction([
+      user.sql`UPDATE match_player_stats SET verified=true WHERE tournament_match_id=${matchId}`,
+      user.sql`UPDATE match_team_results SET verified=true WHERE tournament_match_id=${matchId}`,
+      user.sql`UPDATE tournament_matches SET results_verified=true,results_verified_by=${user.id},results_verified_at=now(),result_published=false,status='completed'
+        WHERE id=${matchId} AND tournament_id=${tournamentId}`,
+      user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+        VALUES(${randomUUID()},${user.id},'verify_tournament_match','tournament_match',${matchId},${JSON.stringify({verified:true})},${body.reason||null})`,
+    ])
+    return json({ok:true,verified:true})
+  }
+
+  if(action==='publish_tournament_match'){
+    const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
+    if(!tournamentId||!matchId)return json({error:'MATCH_REQUIRED'},400)
+    const rows=await user.sql`UPDATE tournament_matches SET result_published=true
+      WHERE id=${matchId} AND tournament_id=${tournamentId} AND results_verified=true RETURNING id`
+    if(!rows[0])return json({error:'MATCH_MUST_BE_VERIFIED'},409)
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+      VALUES(${randomUUID()},${user.id},'publish_tournament_match','tournament_match',${matchId},${JSON.stringify({published:true})},${body.reason||null})`
+    return json({ok:true,published:true})
+  }
+
   return json({error:'UNSUPPORTED_ACTION'},400)
 }
