@@ -11,10 +11,13 @@ export default async function handler(request: Request): Promise<Response> {
   if (request.method === 'GET') {
     const bookings = await user.sql`SELECT b.id,b.user_id,b.player_ign,b.player_uid,b.type,b.review_status,b.match_status,
         b.request_note,b.super_chat_reference,b.preferred_at,b.scheduled_at,b.created_at,
-        f.label AS format_label,p.display_name,p.free_fire_ign,p.free_fire_uid
+        f.label AS format_label,p.display_name,p.free_fire_ign,p.free_fire_uid,
+        r.outcome AS result_outcome,r.verified AS result_verified,r.published AS result_published
       FROM custom_bookings b
       LEFT JOIN booking_formats f ON f.id=b.format_id
       LEFT JOIN player_profiles p ON p.user_id=b.user_id
+      LEFT JOIN matches m ON m.booking_id=b.id
+      LEFT JOIN match_results r ON r.match_id=m.id
       ORDER BY CASE WHEN b.review_status='pending_review' THEN 0 ELSE 1 END,b.created_at ASC
       LIMIT 200`
     return json({ bookings })
