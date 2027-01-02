@@ -23,7 +23,6 @@ export async function requireUser(request: Request): Promise<AuthenticatedUser |
     const { payload } = await jwtVerify(header.slice(7).trim(), cachedJwks, {
       algorithms: ['EdDSA'],
       issuer,
-      audience: issuer,
     })
     if (typeof payload.sub !== 'string' || !payload.sub) return null
     const sql = neon(databaseUrl)
