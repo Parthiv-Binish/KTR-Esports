@@ -289,7 +289,7 @@ function App() {
     <Route path="/account/profile" element={<ProfilePage/>}/>
     <Route path="/account/book" element={<BookMatchPage/>}/>
     <Route path="/account/bookings" element={<MyBookingsPage/>}/>
-    <Route path="*" element={<ListingPage eyebrow="404 / OFF ROUTE" title="PAGE NOT" description="This destination is not available."/>}/>
+    <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
   </Routes><footer className="site-footer"><Link to="/" className="footer-brand">KTR<span>.</span> ESPORTS</Link><span>COMPETE WITH CHARACTER.</span><span>© 2027 KANTHARI GAMING</span></footer></div>
 }
 export default App
