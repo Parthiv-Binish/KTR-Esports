@@ -56,6 +56,6 @@ The Neon project and Vercel environment are connected. The live schema was audit
 ## Current release gaps
 
 - Browser-level end-to-end tests have not yet exercised the complete signup, player, admin and tournament workflows against the deployed site.
-- CS match/series scoring, team standings, roster lock/check-in, waitlists, disputes, announcements and notifications need further implementation.
+- Roster lock/check-in, disputes/no-show handling and team member removal/leadership transfer remain future work.
 - Admin role identity must be validated by signing in with the intended Super Admin account.
 - Vercel production deployment is not yet confirmed ready; current build/install failures are being resolved and smoke tests remain pending.
