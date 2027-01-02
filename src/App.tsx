@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { authClient } from './lib/auth'
 import {
   ArrowDownRight, ArrowRight, Crosshair,
   Gamepad2, Menu, Radio, Shield, Swords, Trophy, Users, X,
@@ -87,7 +88,72 @@ function ListingPage({ eyebrow, title, description }: { eyebrow: string; title: 
   return <main className="inner-page"><div className="eyebrow">{eyebrow}</div><h1>{title} <em>HUB.</em></h1><p className="inner-intro">{description}</p><EmptyPanel title="Nothing published yet" detail="Official information will appear here once it has been created and published by the KTR Esports team."/></main>
 }
 function AuthPage({ register = false }: { register?: boolean }) {
-  return <main className="inner-page auth-page"><div className="eyebrow">PLAYER ACCESS / KTR</div><h1>{register ? 'JOIN THE' : 'WELCOME'} <em>ARENA.</em></h1><p className="inner-intro">Account access will be enabled when the authentication service is connected.</p><div className="notice"><Shield size={18}/> Authentication is not connected yet. No account data is collected on this page.</div></main>
+  const navigate = useNavigate()
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const result = register
+        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password })
+        : await authClient.signIn.email({ email: email.trim(), password })
+      if (result.error) {
+        setError(result.error.message || 'Unable to complete account access.')
+      } else {
+        navigate('/account')
+      }
+    } catch {
+      setError('Account service is temporarily unavailable. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <main className="inner-page auth-page">
+    <div className="eyebrow">PLAYER ACCESS / KTR</div>
+    <h1>{register ? 'JOIN THE' : 'WELCOME'} <em>ARENA.</em></h1>
+    <p className="inner-intro">{register ? 'Create your player account to manage custom-room requests and tournament registrations.' : 'Sign in to access your player activity, bookings and tournament registrations.'}</p>
+    <form className="auth-form" onSubmit={submit}>
+      {register && <label>PLAYER NAME<input autoComplete="name" required minLength={2} value={name} onChange={e => setName(e.target.value)} placeholder="Your display name"/></label>}
+      <label>EMAIL ADDRESS<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label>
+      <label>PASSWORD<input type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {message && <p className="form-success" role="status">{message}</p>}
+      <button className="button button-pink auth-submit" disabled={busy}>{busy ? 'PLEASE WAIT…' : register ? 'CREATE PLAYER ACCOUNT' : 'SIGN IN'} <ArrowRight size={16}/></button>
+      <p className="auth-switch">{register ? 'Already registered?' : 'New to KTR?'} <Link to={register ? '/login' : '/register'}>{register ? 'Sign in' : 'Create an account'}</Link></p>
+    </form>
+  </main>
+}
+
+function AccountPage() {
+  const navigate = useNavigate()
+  const [user, setUser] = useState<{ name?: string; email?: string } | null>(null)
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    let active = true
+    authClient.getSession().then(({ data }) => {
+      if (!active) return
+      if (!data?.user) navigate('/login', { replace: true })
+      else setUser({ name: data.user.name, email: data.user.email })
+    }).catch(() => {
+      if (active) navigate('/login', { replace: true })
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [navigate])
+  async function signOut() {
+    await authClient.signOut()
+    navigate('/')
+  }
+  if (loading || !user) return <main className="inner-page"><div className="eyebrow">PLAYER ACCESS</div><h1>LOADING <em>PROFILE.</em></h1></main>
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">SET UP PLAYER PROFILE <ArrowRight size={16}/></Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
 }
 function App() {
   return <div className="app-shell"><Header/><Routes>
@@ -98,6 +164,7 @@ function App() {
     <Route path="/teams" element={<ListingPage eyebrow="04 / COMMUNITY" title="TEAM" description="Meet the teams and players competing across the KTR Esports circuit."/>}/>
     <Route path="/login" element={<AuthPage/>}/>
     <Route path="/register" element={<AuthPage register/>}/>
+    <Route path="/account" element={<AccountPage/>}/>
     <Route path="*" element={<ListingPage eyebrow="404 / OFF ROUTE" title="PAGE NOT" description="This destination is not available."/>}/>
   </Routes><footer className="site-footer"><Link to="/" className="footer-brand">KTR<span>.</span> ESPORTS</Link><span>COMPETE WITH CHARACTER.</span><span>© 2027 KANTHARI GAMING</span></footer></div>
 }
