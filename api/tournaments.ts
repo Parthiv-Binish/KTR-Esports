@@ -1,0 +1,65 @@
+import { randomUUID } from 'node:crypto'
+import { requireUser, json } from '../src/server/auth'
+
+export default async function handler(request: Request): Promise<Response> {
+  const user = await requireUser(request)
+  if (!user) return json({ error: 'UNAUTHORIZED' }, 401)
+
+  if (request.method === 'GET') {
+    const registrations = await user.sql`SELECT r.id,r.tournament_id,r.player_id,r.team_id,r.status,r.created_at,
+      t.title,t.slug,t.mode,t.format,t.starts_at
+      FROM tournament_registrations r JOIN tournaments t ON t.id=r.tournament_id
+      WHERE r.player_id=${user.id} OR r.team_id IN (SELECT team_id FROM team_members WHERE user_id=${user.id})
+      ORDER BY r.created_at DESC LIMIT 100`
+    return json({ registrations })
+  }
+  if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
+
+  let body: { tournamentId?: string; participation?: string; teamId?: string }
+  try { body = await request.json() as typeof body } catch { return json({ error: 'INVALID_JSON' }, 400) }
+  const tournamentId = body.tournamentId?.trim()
+  const participation = body.participation?.toLowerCase() || 'solo'
+  if (!tournamentId || !['solo','team'].includes(participation)) return json({ error: 'INVALID_REGISTRATION' }, 400)
+
+  const tournamentRows = await user.sql`SELECT id,status,format,capacity,registered_count,require_approval,
+    registration_open_at,registration_close_at FROM tournaments WHERE id=${tournamentId} LIMIT 1`
+  const tournament = tournamentRows[0]
+  if (!tournament) return json({ error: 'TOURNAMENT_NOT_FOUND' }, 404)
+  if (tournament.status !== 'published') return json({ error: 'REGISTRATION_NOT_OPEN' }, 409)
+  if (tournament.registration_open_at && new Date(String(tournament.registration_open_at)).getTime() > Date.now()) return json({ error: 'REGISTRATION_NOT_OPEN' }, 409)
+  if (tournament.registration_close_at && new Date(String(tournament.registration_close_at)).getTime() <= Date.now()) return json({ error: 'REGISTRATION_CLOSED' }, 409)
+  if (Number(tournament.registered_count) >= Number(tournament.capacity)) return json({ error: 'TOURNAMENT_FULL' }, 409)
+
+  let playerId: string | null = null
+  let teamId: string | null = null
+  let rosterSnapshot: string | null = null
+  if (participation === 'solo') {
+    const profile = await user.sql`SELECT user_id FROM player_profiles WHERE user_id=${user.id} LIMIT 1`
+    if (!profile[0]) return json({ error: 'PROFILE_REQUIRED' }, 409)
+    if (tournament.format === 'team') return json({ error: 'TEAM_REGISTRATION_REQUIRED' }, 400)
+    playerId = user.id
+  } else {
+    teamId = body.teamId?.trim() || null
+    if (!teamId || tournament.format !== 'team') return json({ error: 'INVALID_TEAM_REGISTRATION' }, 400)
+    const team = await user.sql`SELECT id,name FROM teams WHERE id=${teamId} AND captain_user_id=${user.id} LIMIT 1`
+    if (!team[0]) return json({ error: 'TEAM_CAPTAIN_REQUIRED' }, 403)
+    const members = await user.sql`SELECT user_id FROM team_members WHERE team_id=${teamId} ORDER BY joined_at`
+    rosterSnapshot = JSON.stringify({ team: team[0].name, members: members.map(m => m.user_id) })
+  }
+
+  const id = randomUUID()
+  const state = tournament.require_approval ? 'pending' : 'approved'
+  try {
+    await user.sql.transaction([
+      user.sql`UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
+        WHERE id=${tournamentId} AND status='published' AND registered_count<capacity
+          AND (registration_open_at IS NULL OR registration_open_at<=now())
+          AND (registration_close_at IS NULL OR registration_close_at>now())`,
+      user.sql`INSERT INTO tournament_registrations(id,tournament_id,player_id,team_id,status,roster_snapshot)
+        VALUES (${id},${tournamentId},${playerId},${teamId},${state}::registration_status,${rosterSnapshot}::jsonb)`,
+    ])
+    return json({ registration: { id, status: state } }, 201)
+  } catch {
+    return json({ error: 'REGISTRATION_FAILED', message: 'The slot may be full or you may already be registered.' }, 409)
+  }
+}
