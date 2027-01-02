@@ -402,6 +402,9 @@ function AccountTeamsPage(){
 
 type AdminTournament = {id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;require_approval:boolean;starts_at:string|null}
 type AdminRegistration = {id:string;tournament_id:string;status:string;tournament_title:string;display_name:string|null;free_fire_ign:string|null;free_fire_uid:string|null;team_name:string|null}
+type AdminTournamentMatch = {id:string;tournament_id:string;round_id:string|null;title:string;scheduled_at:string|null;map_name:string|null;status:string;results_verified:boolean;result_published:boolean;tournament_title:string}
+type AdminRound = {id:string;tournament_id:string;name:string;order_no:number;status:string}
+type AdminEntrant = {user_id:string;display_name:string;free_fire_ign:string|null;free_fire_uid:string|null;tournament_id:string}
 
 function AdminTournamentsPage(){
   const [tournaments,setTournaments]=useState<AdminTournament[]>([])
