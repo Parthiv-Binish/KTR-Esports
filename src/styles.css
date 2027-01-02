@@ -50,3 +50,5 @@
 .admin-actions .button{cursor:pointer}
 .admin-working{font-size:9px;color:var(--pink2);letter-spacing:1px;font-weight:800}
 @media(max-width:600px){.admin-booking{padding:18px}.admin-booking-head{flex-direction:column}.admin-state{text-align:left}.admin-actions>*{width:100%}.admin-actions .button{min-height:42px}}
+
+.admin-result-state{font-size:9px;color:#cfc5d2;letter-spacing:.7px;text-transform:uppercase}
