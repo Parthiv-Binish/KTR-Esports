@@ -352,7 +352,7 @@ function AdminPage(){
     catch(err){setError(err instanceof Error?err.message:'Operation failed.')}
     finally{setBusy('')}
   }
-  return <main className="inner-page admin-page"><div className="admin-subnav"><Link to="/admin/tournaments">TOURNAMENT MANAGEMENT</Link><Link to="/admin/announcements">ANNOUNCEMENTS</Link><span>BOOKING OPERATIONS</span></div><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
+  return <main className="inner-page admin-page"><div className="admin-subnav"><Link to="/admin/tournaments">TOURNAMENT MANAGEMENT</Link><Link to="/admin/announcements">ANNOUNCEMENTS</Link><Link to="/admin/audit">AUDIT LOG</Link><span>BOOKING OPERATIONS</span></div><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
     {error&&<div className="notice admin-notice"><Shield size={18}/>{error}</div>}
     {loading?<EmptyPanel title="Loading operations queue" detail="Checking your admin permissions and current requests."/>:bookings.length===0?<EmptyPanel title="No booking requests" detail="New player requests will appear in this queue."/>:<div className="admin-queue">{bookings.map(b=><article className="admin-booking" key={b.id}>
       <div className="admin-booking-head"><div><span className="tag tag-pink">{b.type.replaceAll('_',' ').toUpperCase()} REQUEST</span><h2>{b.format_label||'Custom match'} <small>#{b.id.slice(0,8)}</small></h2></div><div className="admin-state">{b.review_status.replaceAll('_',' ')}<br/>{b.match_status.replaceAll('_',' ')}</div></div>
@@ -371,6 +371,18 @@ function AdminPage(){
         {busy.startsWith(b.id)&&<span className="admin-working">SAVING…</span>}
       </div>
     </article>)}</div>}
+  </main>
+}
+
+type AuditEvent={id:string;actor_user_id:string;action:string;resource_type:string;resource_id:string|null;before_data:string|null;after_data:string|null;reason:string|null;created_at:string}
+function AdminAuditPage(){
+  const navigate=useNavigate()
+  const [events,setEvents]=useState<AuditEvent[]>([])
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  useEffect(()=>{apiRequest<{events:AuditEvent[]}>('/api/admin-audit').then(d=>setEvents(d.events)).catch(e=>{setError(e instanceof Error?e.message:'Audit log unavailable.');if((e instanceof Error)&&e.message==='UNAUTHORIZED')navigate('/login',{replace:true})}).finally(()=>setLoading(false))},[navigate])
+  return <main className="inner-page admin-page"><div className="eyebrow">KTR OPERATIONS / GOVERNANCE</div><h1>AUDIT <em>TRAIL.</em></h1><p className="inner-intro">A chronological record of privileged booking, result, tournament and community changes.</p><div className="admin-subnav"><Link to="/admin">BOOKINGS</Link><Link to="/admin/tournaments">TOURNAMENTS</Link><Link to="/admin/announcements">ANNOUNCEMENTS</Link><span>AUDIT LOG</span></div>{error&&<div className="notice"><Shield size={18}/>{error}</div>}
+    {loading?<EmptyPanel title="Loading audit events" detail="Retrieving privileged action history."/>:events.length===0?<EmptyPanel title="No audit events yet" detail="Administrative actions will be recorded here."/>:<div className="audit-list">{events.map(e=><article className="audit-event" key={e.id}><div className="audit-head"><strong>{e.action.replaceAll('_',' ').toUpperCase()}</strong><span>{new Date(e.created_at).toLocaleString()}</span></div><p>{e.resource_type} · {e.resource_id||'—'} · Actor {e.actor_user_id.slice(0,8)}</p>{e.reason&&<p>Reason: {e.reason}</p>}{e.after_data&&<details><summary>Change details</summary><pre>{e.after_data}</pre></details>}</article>)}</div>}
   </main>
 }
 
@@ -595,6 +607,7 @@ function App() {
     <Route path="/account/notifications" element={<NotificationsPage/>}/>
     <Route path="/announcements" element={<AnnouncementsPage/>}/>
     <Route path="/admin/announcements" element={<AdminAnnouncementsPage/>}/>
+    <Route path="/admin/audit" element={<AdminAuditPage/>}/>
     <Route path="/admin" element={<AdminPage/>}/>
     <Route path="/admin/tournaments" element={<AdminTournamentsPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
