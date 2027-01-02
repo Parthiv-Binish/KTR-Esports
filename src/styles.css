@@ -52,3 +52,18 @@
 @media(max-width:600px){.admin-booking{padding:18px}.admin-booking-head{flex-direction:column}.admin-state{text-align:left}.admin-actions>*{width:100%}.admin-actions .button{min-height:42px}}
 
 .admin-result-state{font-size:9px;color:#cfc5d2;letter-spacing:.7px;text-transform:uppercase}
+
+.admin-subnav{display:flex;gap:18px;align-items:center;margin:0 0 26px;padding-bottom:14px;border-bottom:1px solid #ffffff15;color:#77717e;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.admin-subnav a{color:var(--pink2)}
+.admin-create,.admin-tournament-section{max-width:1100px;margin:0 0 48px}
+.admin-create h2,.admin-tournament-section h2{font:800 34px 'Barlow Condensed';margin:10px 0 20px}
+.admin-create h2 em,.admin-tournament-section h2 em{font-style:normal;color:var(--pink)}
+.admin-tournament-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:24px;background:#111015;border:1px solid #ffffff14}
+.admin-tournament-form label{display:grid;gap:8px;color:#c9c3ce;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.admin-tournament-form input,.admin-tournament-form select,.admin-tournament-form textarea{width:100%;min-width:0;padding:0 12px;height:42px;border:1px solid #39333e;background:#0b0a0f;color:#f5f1f6;font:500 12px 'DM Sans'}
+.admin-tournament-form textarea{height:90px;padding:12px;resize:vertical}
+.admin-tournament-form .admin-check{display:flex;align-items:center;gap:10px}
+.admin-tournament-form .admin-check input{width:16px;height:16px}
+.admin-tournament-form .admin-wide{grid-column:1/-1}
+.admin-tournament-form button{justify-self:start}
+@media(max-width:650px){.admin-tournament-form{grid-template-columns:1fr;padding:18px}.admin-tournament-form .admin-wide{grid-column:auto}.admin-tournament-form button{width:100%}}
