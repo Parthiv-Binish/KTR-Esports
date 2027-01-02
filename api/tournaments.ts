@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { requireUser, json } from '../src/server/auth'
+import { decryptRoomCredential } from '../src/server/room-credentials'
 
 export default async function handler(request: Request): Promise<Response> {
   const user = await requireUser(request)
@@ -7,11 +8,13 @@ export default async function handler(request: Request): Promise<Response> {
 
   if (request.method === 'GET') {
     const registrations = await user.sql`SELECT r.id,r.tournament_id,r.player_id,r.team_id,r.status,r.created_at,
-      t.title,t.slug,t.mode,t.format,t.starts_at
+      t.title,t.slug,t.mode,t.format,t.starts_at,tm.id AS match_id,tm.title AS match_title,tm.scheduled_at AS match_scheduled_at,tm.room_id,tm.room_password
       FROM tournament_registrations r JOIN tournaments t ON t.id=r.tournament_id
+      LEFT JOIN tournament_matches tm ON tm.tournament_id=t.id AND tm.room_published=true
       WHERE r.player_id=${user.id} OR r.team_id IN (SELECT team_id FROM team_members WHERE user_id=${user.id})
       ORDER BY r.created_at DESC LIMIT 100`
-    return json({ registrations })
+    const safeRegistrations = registrations.map(row => ({ ...row, room_id: decryptRoomCredential(row.room_id == null ? null : String(row.room_id)), room_password: decryptRoomCredential(row.room_password == null ? null : String(row.room_password)) }))
+    return json({ registrations: safeRegistrations })
   }
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
 
