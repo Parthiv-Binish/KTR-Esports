@@ -25,6 +25,23 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ formats, bookings: safeBookings })
   }
 
+  if (request.method === 'PATCH') {
+    let body: { bookingId?: string; action?: string }
+    try { body = await request.json() as typeof body } catch { return json({ error: 'INVALID_JSON' }, 400) }
+    if (body.action !== 'withdraw' || !body.bookingId) return json({ error: 'INVALID_BOOKING_ACTION' }, 400)
+    const changed = await user.sql`UPDATE custom_bookings SET review_status='withdrawn',updated_at=now()
+      WHERE id=${body.bookingId} AND user_id=${user.id} AND review_status='pending_review'
+      RETURNING id`
+    if (!changed[0]) return json({ error: 'ONLY_PENDING_REQUESTS_CAN_BE_WITHDRAWN' }, 409)
+    await user.sql.transaction([
+      user.sql`INSERT INTO booking_reviews(id,booking_id,reviewer_user_id,decision,internal_note)
+        VALUES(${randomUUID()},${body.bookingId},${user.id},'withdrawn','Withdrawn by player')`,
+      user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data)
+        VALUES(${randomUUID()},${user.id},'player_withdraw_booking','custom_booking',${body.bookingId},${JSON.stringify({reviewStatus:'withdrawn'})})`,
+    ])
+    return json({ok:true})
+  }
+
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
   const profiles = await user.sql`SELECT display_name,free_fire_ign,free_fire_uid FROM player_profiles WHERE user_id=${user.id} LIMIT 1` as Array<Record<string, unknown>>
   if (!profiles[0]?.free_fire_uid) return json({ error: 'PROFILE_REQUIRED' }, 409)
