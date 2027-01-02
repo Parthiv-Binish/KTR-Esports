@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { requireUser, isAdmin, json } from '../src/server/auth'
 
-type AdminAction = 'approve' | 'reject' | 'schedule' | 'start' | 'complete' | 'cancel' | 'save_result' | 'publish_result'
+type AdminAction = 'approve' | 'reject' | 'schedule' | 'start' | 'complete' | 'cancel' | 'save_result' | 'verify_result' | 'publish_result'
 
 export default async function handler(request: Request): Promise<Response> {
   const user = await requireUser(request)
@@ -82,26 +82,43 @@ export default async function handler(request: Request): Promise<Response> {
       return json({ ok: true, matchStatus: next })
     }
 
-    if (action === 'save_result' || action === 'publish_result') {
+    if (action === 'save_result' || action === 'verify_result' || action === 'publish_result') {
       const matchRows = await user.sql`SELECT id FROM matches WHERE booking_id=${bookingId} LIMIT 1`
       if (!matchRows[0]) return json({ error: 'MATCH_NOT_SCHEDULED' }, 409)
+      const matchId = String(matchRows[0].id)
       if (action === 'save_result') {
         const outcome = body.outcome?.toLowerCase()
         if (!['booyah','defeat','draw','no_result'].includes(outcome || '')) return json({ error: 'INVALID_RESULT_OUTCOME' }, 400)
+        const oldRows = await user.sql`SELECT outcome,notes,published,verified,version FROM match_results WHERE match_id=${matchId} LIMIT 1`
+        const old = oldRows[0] ?? null
+        const nextVersion = old ? Number(old.version) + 1 : 1
+        const notes = body.reason?.trim().slice(0,1000) || null
+        const after = { outcome, notes, version: nextVersion }
         await user.sql.transaction([
-          user.sql`INSERT INTO match_results(match_id,outcome,notes,published,updated_by,updated_at)
-            VALUES (${matchRows[0].id},${outcome}::match_outcome,${body.reason?.slice(0,1000) || null},false,${user.id},now())
-            ON CONFLICT (match_id) DO UPDATE SET outcome=EXCLUDED.outcome,notes=EXCLUDED.notes,published=false,updated_by=EXCLUDED.updated_by,updated_at=now()`,
-          user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
-            VALUES (${auditId},${user.id},'save_result','custom_match',${matchRows[0].id},${JSON.stringify({outcome})},${body.reason?.slice(0,1000) || null})`,
+          user.sql`INSERT INTO match_results(match_id,outcome,notes,published,updated_by,updated_at,verified,verified_by,verified_at,version)
+            VALUES (${matchId},${outcome}::match_outcome,${notes},false,${user.id},now(),false,null,null,${nextVersion})
+            ON CONFLICT (match_id) DO UPDATE SET outcome=EXCLUDED.outcome,notes=EXCLUDED.notes,published=false,
+              verified=false,verified_by=null,verified_at=null,version=EXCLUDED.version,updated_by=EXCLUDED.updated_by,updated_at=now()`,
+          user.sql`INSERT INTO match_result_revisions(id,match_id,version,before_data,after_data,correction_reason,changed_by)
+            VALUES (${randomUUID()},${matchId},${nextVersion},${old ? JSON.stringify(old) : null}::jsonb,${JSON.stringify(after)}::jsonb,${body.reason?.trim().slice(0,1000) || null},${user.id})`,
+          user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,before_data,after_data,reason)
+            VALUES (${auditId},${user.id},'save_result','custom_match',${matchId},${old ? JSON.stringify(old) : null},${JSON.stringify(after)},${body.reason?.slice(0,1000) || null})`,
         ])
-        return json({ ok: true, resultStatus: 'draft' })
+        return json({ ok: true, resultStatus: 'draft', version: nextVersion })
+      }
+      if (action === 'verify_result') {
+        const verified = await user.sql`UPDATE match_results SET verified=true,verified_by=${user.id},verified_at=now(),updated_by=${user.id},updated_at=now()
+          WHERE match_id=${matchId} RETURNING outcome,version`
+        if (!verified[0]) return json({ error: 'RESULT_NOT_ENTERED' }, 409)
+        await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+          VALUES (${auditId},${user.id},'verify_result','custom_match',${matchId},${JSON.stringify({outcome:verified[0].outcome,version:verified[0].version,verified:true})},${body.reason?.slice(0,1000) || null})`
+        return json({ ok: true, resultStatus: 'verified' })
       }
       const published = await user.sql`UPDATE match_results SET published=true,updated_by=${user.id},updated_at=now()
-        WHERE match_id=${matchRows[0].id} RETURNING outcome`
-      if (!published[0]) return json({ error: 'RESULT_NOT_ENTERED' }, 409)
+        WHERE match_id=${matchId} AND verified=true RETURNING outcome,version`
+      if (!published[0]) return json({ error: 'RESULT_MUST_BE_VERIFIED_BEFORE_PUBLICATION' }, 409)
       await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
-        VALUES (${auditId},${user.id},'publish_result','custom_match',${matchRows[0].id},${JSON.stringify({outcome:published[0].outcome,published:true})},${body.reason?.slice(0,1000) || null})`
+        VALUES (${auditId},${user.id},'publish_result','custom_match',${matchId},${JSON.stringify({outcome:published[0].outcome,version:published[0].version,published:true})},${body.reason?.slice(0,1000) || null})`
       return json({ ok: true, resultStatus: 'published' })
     }
 
