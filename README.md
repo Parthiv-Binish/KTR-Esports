@@ -57,7 +57,7 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - Tournament rounds, fixtures, versioned scoring rules, player kill/placement entry, result verification and leaderboard publication.
 - Tournament room credential publication for registered entrants.
 - Player disputes and no-show reports, admin resolution, notifications and audit history.
-- Live Neon schema audited; additive result-history migrations tested on a child branch and applied to the live database.
+- Live Neon schema audited; additive migrations 0002–0006 tested on a child branch and applied to the live database.
 - CI runs security unit tests, TypeScript checks and the Vite production build.
 
 ### Remaining release checks
@@ -68,5 +68,5 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - Confirm the final production deployment and smoke-test /api/health, /api/public, player APIs and admin APIs.
 - Final accessibility, mobile and security audit.
 
-No deployment should be considered production-ready until these release checks pass.
+Vercel's daily deployment quota is currently exhausted. The project is configured for Vite, Yarn installation and public production access; deployment and smoke tests must be retried after the quota resets. No deployment should be considered production-ready until these release checks pass.
 See the specification before implementing or changing product behavior. Unconfirmed implementation choices should be documented as decisions needed rather than silently assumed.
