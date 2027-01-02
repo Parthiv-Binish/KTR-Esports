@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { requireUser, isAdmin, json } from '../src/server/auth'
+import { encryptRoomCredential } from '../src/server/room-credentials'
 
 type AdminAction = 'approve' | 'reject' | 'schedule' | 'start' | 'complete' | 'cancel' | 'save_result' | 'verify_result' | 'publish_result'
 
@@ -12,19 +13,20 @@ export default async function handler(request: Request): Promise<Response> {
     const bookings = await user.sql`SELECT b.id,b.user_id,b.player_ign,b.player_uid,b.type,b.review_status,b.match_status,
         b.request_note,b.super_chat_reference,b.preferred_at,b.scheduled_at,b.created_at,
         f.label AS format_label,p.display_name,p.free_fire_ign,p.free_fire_uid,
-        r.outcome AS result_outcome,r.verified AS result_verified,r.published AS result_published
+        r.outcome AS result_outcome,r.verified AS result_verified,r.published AS result_published,c.published AS room_published
       FROM custom_bookings b
       LEFT JOIN booking_formats f ON f.id=b.format_id
       LEFT JOIN player_profiles p ON p.user_id=b.user_id
       LEFT JOIN matches m ON m.booking_id=b.id
       LEFT JOIN match_results r ON r.match_id=m.id
+      LEFT JOIN match_room_credentials c ON c.match_id=m.id
       ORDER BY CASE WHEN b.review_status='pending_review' THEN 0 ELSE 1 END,b.created_at ASC
       LIMIT 200`
     return json({ bookings })
   }
 
   if (request.method !== 'PATCH' && request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
-  let body: { bookingId?: string; action?: AdminAction; internalNote?: string; playerNote?: string; scheduledAt?: string; outcome?: string; reason?: string }
+  let body: { bookingId?: string; action?: AdminAction; internalNote?: string; playerNote?: string; scheduledAt?: string; outcome?: string; reason?: string; roomId?: string; roomPassword?: string; roomInstructions?: string; publishRoom?: boolean }
   try { body = await request.json() as typeof body } catch { return json({ error: 'INVALID_JSON' }, 400) }
   const bookingId = body.bookingId?.trim()
   const action = body.action
@@ -83,6 +85,26 @@ export default async function handler(request: Request): Promise<Response> {
           VALUES (${auditId},${user.id},${action},'custom_booking',${bookingId},${JSON.stringify(current)},${JSON.stringify({matchStatus:next})},${body.reason?.slice(0,1000) || null})`,
       ])
       return json({ ok: true, matchStatus: next })
+    }
+
+    if (action === 'set_room') {
+      const matchRows = await user.sql`SELECT id FROM matches WHERE booking_id=${bookingId} LIMIT 1`
+      if (!matchRows[0]) return json({ error: 'MATCH_NOT_SCHEDULED' }, 409)
+      const roomId = body.roomId?.trim()
+      const roomPassword = body.roomPassword?.trim()
+      if (!roomId || roomId.length > 80 || !roomPassword || roomPassword.length > 80) return json({ error: 'INVALID_ROOM_CREDENTIALS' }, 400)
+      const roomIdCipher = encryptRoomCredential(roomId)
+      const passwordCipher = encryptRoomCredential(roomPassword)
+      const publish = body.publishRoom === true
+      await user.sql.transaction([
+        user.sql`INSERT INTO match_room_credentials(match_id,room_id,room_password,instructions,published,published_at)
+          VALUES(${matchRows[0].id},${roomIdCipher},${passwordCipher},${body.roomInstructions?.trim().slice(0,500)||null},${publish},CASE WHEN ${publish} THEN now() ELSE null END)
+          ON CONFLICT(match_id) DO UPDATE SET room_id=EXCLUDED.room_id,room_password=EXCLUDED.room_password,
+            instructions=EXCLUDED.instructions,published=EXCLUDED.published,published_at=EXCLUDED.published_at`,
+        user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+          VALUES(${randomUUID()},${user.id},'set_room_credentials','custom_match',${matchRows[0].id},${JSON.stringify({published:publish})},${body.internalNote?.slice(0,1000)||null})`,
+      ])
+      return json({ ok: true, roomPublished: publish })
     }
 
     if (action === 'save_result' || action === 'verify_result' || action === 'publish_result') {
