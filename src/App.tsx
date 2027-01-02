@@ -84,8 +84,42 @@ function Home() {
   </>
 }
 
-function ListingPage({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
-  return <main className="inner-page"><div className="eyebrow">{eyebrow}</div><h1>{title} <em>HUB.</em></h1><p className="inner-intro">{description}</p><EmptyPanel title="Nothing published yet" detail="Official information will appear here once it has been created and published by the KTR Esports team."/></main>
+type PublicItem = Record<string, string | number | boolean | null | undefined>
+
+function ListingPage({ eyebrow, title, description, dataKey }: { eyebrow: string; title: string; description: string; dataKey: 'tournaments' | 'matches' | 'teams' | 'leaderboard' }) {
+  const [items, setItems] = useState<PublicItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    fetch('/api/public')
+      .then(async response => {
+        if (!response.ok) throw new Error('Public data unavailable')
+        return response.json() as Promise<Record<string, PublicItem[]>>
+      })
+      .then(data => { if (active) setItems(data[dataKey] || []) })
+      .catch(() => { if (active) setFailed(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [dataKey])
+  return <main className="inner-page">
+    <div className="eyebrow">{eyebrow}</div><h1>{title} <em>HUB.</em></h1><p className="inner-intro">{description}</p>
+    {loading ? <EmptyPanel title="Loading official records" detail="Connecting to the KTR competition database."/> :
+      failed ? <EmptyPanel title="Data is temporarily unavailable" detail="The public records service could not be reached. Please try again shortly."/> :
+      items.length === 0 ? <EmptyPanel title="Nothing published yet" detail="Official information will appear here once it has been created and published by the KTR Esports team."/> :
+      <div className="public-grid">{items.map((item, index) => {
+        const name = String(item.title ?? item.name ?? item.display_name ?? 'KTR record')
+        const status = item.status ? String(item.status).replaceAll('_', ' ').toUpperCase() : ''
+        const meta = [item.mode, item.format, item.member_count !== undefined ? `${item.member_count} MEMBERS` : null, item.scheduled_at ? new Date(String(item.scheduled_at)).toLocaleString() : item.starts_at ? new Date(String(item.starts_at)).toLocaleString() : null].filter(Boolean).map(String)
+        const detail = item.description ?? item.outcome ?? (item.points !== undefined ? `${item.points} POINTS · ${item.kills ?? 0} KILLS` : '')
+        return <article className="public-card" key={String(item.id ?? index)}>
+          <div className="public-card-top"><span>{dataKey.replace('leaderboard','rankings').toUpperCase()}</span>{status && <b>{status}</b>}</div>
+          <h2>{name}</h2>
+          {meta.length > 0 && <p className="public-meta">{meta.join(' · ')}</p>}
+          {detail && <p className="public-detail">{String(detail)}</p>}
+        </article>
+      })}</div>}
+  </main>
 }
 function AuthPage({ register = false }: { register?: boolean }) {
   const navigate = useNavigate()
@@ -158,10 +192,10 @@ function AccountPage() {
 function App() {
   return <div className="app-shell"><Header/><Routes>
     <Route path="/" element={<Home/>}/>
-    <Route path="/tournaments" element={<ListingPage eyebrow="01 / COMPETITIVE" title="TOURNAMENT" description="Discover Free Fire competitions, registration windows, match schedules and verified standings."/>}/>
-    <Route path="/matches" element={<ListingPage eyebrow="02 / LIVE OPERATIONS" title="MATCH" description="Follow upcoming fixtures, live match operations and published match results."/>}/>
-    <Route path="/leaderboards" element={<ListingPage eyebrow="03 / PLAYER PERFORMANCE" title="LEADERBOARD" description="Official player rankings, team standings, kills and tournament points."/>}/>
-    <Route path="/teams" element={<ListingPage eyebrow="04 / COMMUNITY" title="TEAM" description="Meet the teams and players competing across the KTR Esports circuit."/>}/>
+    <Route path="/tournaments" element={<ListingPage eyebrow="01 / COMPETITIVE" title="TOURNAMENT" description="Discover Free Fire competitions, registration windows, match schedules and verified standings." dataKey="tournaments"/>}/>
+    <Route path="/matches" element={<ListingPage eyebrow="02 / LIVE OPERATIONS" title="MATCH" description="Follow upcoming fixtures, live match operations and published match results." dataKey="matches"/>}/>
+    <Route path="/leaderboards" element={<ListingPage eyebrow="03 / PLAYER PERFORMANCE" title="LEADERBOARD" description="Official player rankings, team standings, kills and tournament points." dataKey="leaderboard"/>}/>
+    <Route path="/teams" element={<ListingPage eyebrow="04 / COMMUNITY" title="TEAM" description="Meet the teams and players competing across the KTR Esports circuit." dataKey="teams"/>}/>
     <Route path="/login" element={<AuthPage/>}/>
     <Route path="/register" element={<AuthPage register/>}/>
     <Route path="/account" element={<AccountPage/>}/>
