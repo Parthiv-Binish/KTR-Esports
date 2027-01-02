@@ -18,6 +18,7 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - [Competitive esports system](docs/PRODUCT_SPEC.md#16-dedicated-competitive-esports-system--first-class-product)
 - [UX audit, page inventory and end-to-end workflow blueprint](docs/UX_WORKFLOW_AUDIT.md)
 - [Implementation roadmap](docs/IMPLEMENTATION_PLAN.md)
+- [Repository audit](docs/REPOSITORY_AUDIT.md)
 
 ## Product rules
 
@@ -28,12 +29,21 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - Production data must be database-backed; do not ship mock/hardcoded records.
 - All privileged actions must be authorized server-side and audited.
 
-## Planned technical foundation
+## Current technical foundation
 
-- Next.js + TypeScript application.
+- React + TypeScript + Vite frontend scaffold.
+- React Router for public routes.
+- Plain CSS design tokens and responsive components (no Tailwind).
+- Lucide icons.
+- Vercel-compatible static frontend build.
+
+## Planned backend foundation
+
 - Neon PostgreSQL for persistent data.
-- Secure server-side API / server actions.
+- Secure server-side API layer and database access.
 - Authentication and role-based access control.
-- Vercel deployment target.
+- Database migrations and automated workflow tests.
+
+The backend, authentication and database are not connected yet. See [repository audit](docs/REPOSITORY_AUDIT.md) for current implementation scope.
 
 See the specification before implementing or changing product behavior. Unconfirmed implementation choices should be documented as decisions needed rather than silently assumed.
