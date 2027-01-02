@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { requireUser, json } from '../src/server/auth'
+import { decryptRoomCredential } from '../src/server/room-credentials'
 
 export default async function handler(request: Request): Promise<Response> {
   const user = await requireUser(request)
@@ -20,7 +21,8 @@ export default async function handler(request: Request): Promise<Response> {
         WHERE b.user_id=${user.id}
         ORDER BY b.created_at DESC LIMIT 100`
     ]) as [Array<Record<string, unknown>>, Array<Record<string, unknown>>]
-    return json({ formats, bookings })
+    const safeBookings = bookings.map(row => ({ ...row, room_id: decryptRoomCredential(row.room_id == null ? null : String(row.room_id)), room_password: decryptRoomCredential(row.room_password == null ? null : String(row.room_password)) }))
+    return json({ formats, bookings: safeBookings })
   }
 
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
