@@ -51,11 +51,11 @@ Never expose server secrets through a `VITE_` variable or commit a real `.env` f
 
 ## Live database status
 
-The Neon project and Vercel environment are connected. The live schema was audited before changes. The incompatible proposed bootstrap migration is archived. Additive migrations 0002, 0003 and 0004 were tested on a child branch and applied to the live branch; versions are recorded in `schema_migrations`.
+The Neon project and Vercel environment are connected. The live schema was audited before changes. The incompatible proposed bootstrap migration is archived. Additive migrations 0002–0006 were tested on a Neon child branch and applied to the live branch; versions are recorded in `schema_migrations`.
 
 ## Current release gaps
 
 - Browser-level end-to-end tests have not yet exercised the complete signup, player, admin and tournament workflows against the deployed site.
-- Browser-level end-to-end tests, accessibility QA and the final production smoke test remain.
+- Accessibility QA and the final production smoke test remain.
 - Admin role identity must be validated by signing in with the intended Super Admin account.
-- Vercel production deployment is not yet confirmed ready; current build/install failures are being resolved and smoke tests remain pending.
+- Vercel production deployment is blocked by the account's daily deployment quota. Vite framework, Yarn install, public production access and protected previews are configured; deploy and smoke tests remain pending.
