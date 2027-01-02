@@ -18,7 +18,7 @@ export default async function handler(request: Request): Promise<Response> {
   }
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
 
-  let body: { tournamentId?: string; participation?: string; teamId?: string }
+  let body: { tournamentId?: string; participation?: string; teamId?: string; waitlist?: boolean }
   try { body = await request.json() as typeof body } catch { return json({ error: 'INVALID_JSON' }, 400) }
   const tournamentId = body.tournamentId?.trim()
   const participation = body.participation?.toLowerCase() || 'solo'
@@ -31,7 +31,8 @@ export default async function handler(request: Request): Promise<Response> {
   if (tournament.status !== 'published') return json({ error: 'REGISTRATION_NOT_OPEN' }, 409)
   if (tournament.registration_open_at && new Date(String(tournament.registration_open_at)).getTime() > Date.now()) return json({ error: 'REGISTRATION_NOT_OPEN' }, 409)
   if (tournament.registration_close_at && new Date(String(tournament.registration_close_at)).getTime() <= Date.now()) return json({ error: 'REGISTRATION_CLOSED' }, 409)
-  if (Number(tournament.registered_count) >= Number(tournament.capacity)) return json({ error: 'TOURNAMENT_FULL' }, 409)
+  const isFull = Number(tournament.registered_count) >= Number(tournament.capacity)
+  if (isFull && body.waitlist !== true) return json({ error: 'TOURNAMENT_FULL' }, 409)
 
   let playerId: string | null = null
   let teamId: string | null = null
@@ -53,6 +54,16 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   const id = randomUUID()
+  if (isFull) {
+    try {
+      const rows = await user.sql`INSERT INTO tournament_registrations(id,tournament_id,player_id,team_id,status,roster_snapshot)
+        VALUES(${id},${tournamentId},${playerId},${teamId},'waitlisted'::registration_status,${rosterSnapshot}::jsonb)
+        RETURNING id,status`
+      return json({ registration: rows[0] }, 201)
+    } catch {
+      return json({ error: 'REGISTRATION_FAILED', message: 'You may already be registered or waitlisted.' }, 409)
+    }
+  }
   try {
     const rows = await user.sql`WITH capacity AS (
         UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
