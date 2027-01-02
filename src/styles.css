@@ -98,3 +98,12 @@
 .room-admin-panel .admin-check{display:flex;align-items:center;gap:8px;margin:12px 0;color:#c9c3ce;font-size:8px;letter-spacing:1px}
 .room-admin-panel .admin-check input{width:14px;height:14px}
 @media(max-width:650px){.room-admin-fields{grid-template-columns:1fr}.room-admin-panel>.button{width:100%}}
+
+.notification-list{display:grid;gap:10px;max-width:850px;margin-top:24px}
+.notification-item{padding:20px;background:#111015;border:1px solid #ffffff14}
+.notification-item.unread{border-left:3px solid var(--pink);background:linear-gradient(90deg,#f23c9110,#111015 55%)}
+.notification-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.notification-heading strong{font:800 22px 'Barlow Condensed';color:#f4eef5}
+.notification-heading span{font-size:8px;color:#8b8491}
+.notification-item p{font-size:11px;line-height:1.7;color:#aaa3b0}
+@media(max-width:560px){.notification-heading{align-items:flex-start;flex-direction:column}}
