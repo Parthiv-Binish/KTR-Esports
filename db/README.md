@@ -8,7 +8,8 @@ The connected Neon database already has an application schema and records. Read 
 - `0002_result_verification_and_history.sql` was tested on a Neon child branch and applied to the live branch.
 - `0003_tournament_result_verification.sql` was tested on a Neon child branch and applied to the live branch.
 - `0004_player_and_team_integrity.sql` was tested on a Neon child branch and applied to the live branch.
-- All three additive migrations are recorded in `schema_migrations`.
+- `0005_clash_squad_series_teams.sql` was tested on a Neon child branch and applied to the live branch.
+- All four additive migrations are recorded in `schema_migrations`.
 
 Future migrations must be additive, match existing text IDs and lowercase enum labels, and be tested on a Neon child branch first. Do not create a second parallel schema or seed fake production data.
 
