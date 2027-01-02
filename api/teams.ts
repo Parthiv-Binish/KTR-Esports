@@ -9,8 +9,10 @@ export default async function handler(request: Request): Promise<Response> {
     const [teams,invitations]=await Promise.all([
       user.sql`SELECT t.id,t.name,t.tag,t.description,t.captain_user_id,
         COUNT(tm.user_id)::int AS member_count,
+        json_agg(json_build_object('user_id',tm.user_id,'display_name',p.display_name,'role',tm.role) ORDER BY tm.joined_at) AS members,
         bool_or(tm.user_id=${user.id} AND tm.role='captain') AS is_captain
         FROM teams t JOIN team_members tm ON tm.team_id=t.id
+        LEFT JOIN player_profiles p ON p.user_id=tm.user_id
         WHERE t.id IN (SELECT team_id FROM team_members WHERE user_id=${user.id})
         GROUP BY t.id ORDER BY t.name`,
       user.sql`SELECT i.id,i.team_id,i.status,i.created_at,t.name AS team_name,p.display_name AS inviter_name
@@ -22,7 +24,7 @@ export default async function handler(request: Request): Promise<Response> {
     return json({teams,invitations})
   }
   if(request.method!=='POST')return json({error:'METHOD_NOT_ALLOWED'},405)
-  let body:{action?:string;name?:string;tag?:string;description?:string;teamId?:string;freeFireUid?:string;invitationId?:string}
+  let body:{action?:string;name?:string;tag?:string;description?:string;teamId?:string;freeFireUid?:string;invitationId?:string;memberId?:string}
   try{body=await request.json() as typeof body}catch{return json({error:'INVALID_JSON'},400)}
 
   if(body.action==='create'){
@@ -82,7 +84,7 @@ export default async function handler(request: Request): Promise<Response> {
   }
   if(body.action==='remove_member'){
     const teamId=body.teamId?.trim()
-    const targetId=body.invitationId?.trim()
+    const targetId=body.memberId?.trim()
     if(!teamId||!targetId)return json({error:'TEAM_AND_MEMBER_REQUIRED'},400)
     const captain=await user.sql`SELECT id FROM teams WHERE id=${teamId} AND captain_user_id=${user.id} LIMIT 1`
     if(!captain[0])return json({error:'TEAM_CAPTAIN_REQUIRED'},403)
