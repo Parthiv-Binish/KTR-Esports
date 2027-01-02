@@ -191,7 +191,7 @@ function AccountPage() {
     navigate('/')
   }
   if (loading || !user) return <main className="inner-page"><div className="eyebrow">PLAYER ACCESS</div><h1>LOADING <em>PROFILE.</em></h1></main>
-  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><Link to="/account/tournaments" className="button button-outline">MY TOURNAMENTS</Link>{roles.some(role=>['admin','moderator','super_admin'].includes(role))&&<Link to="/admin" className="button button-outline">ADMIN CONTROL</Link>}<button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><Link to="/account/tournaments" className="button button-outline">MY TOURNAMENTS</Link><Link to="/account/notifications" className="button button-outline">NOTIFICATIONS</Link>{roles.some(role=>['admin','moderator','super_admin'].includes(role))&&<Link to="/admin" className="button button-outline">ADMIN CONTROL</Link>}<button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
 }
 type PublicTournament={id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;starts_at:string|null;registration_open_at:string|null;registration_close_at:string|null}
 function TournamentDetailPage(){
@@ -370,6 +370,23 @@ function AdminPage(){
   </main>
 }
 
+type PlayerNotification={id:string;title:string;body:string;href:string|null;read_at:string|null;created_at:string}
+function NotificationsPage(){
+  const navigate=useNavigate()
+  const [items,setItems]=useState<PlayerNotification[]>([])
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  async function load(){try{const data=await apiRequest<{notifications:PlayerNotification[]}>('/api/notifications');setItems(data.notifications)}catch(err){setError(err instanceof Error?err.message:'Notifications unavailable.');navigate('/login',{replace:true})}finally{setLoading(false)}}
+  useEffect(()=>{void load()},[navigate])
+  async function mark(id:string){await apiRequest('/api/notifications',{method:'PATCH',body:JSON.stringify({id})});setItems(current=>current.map(n=>n.id===id?{...n,read_at:new Date().toISOString()}:n))}
+  async function markAll(){await apiRequest('/api/notifications',{method:'PATCH',body:JSON.stringify({all:true})});setItems(current=>current.map(n=>({...n,read_at:new Date().toISOString()})))}
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / INBOX</div><h1>YOUR <em>UPDATES.</em></h1><p className="inner-intro">Booking decisions, room access and tournament updates from the KTR operations team.</p>
+    {items.some(n=>!n.read_at)&&<button className="button button-outline" onClick={()=>void markAll()}>MARK ALL AS READ</button>}
+    {error&&<p className="form-error">{error}</p>}
+    {loading?<EmptyPanel title="Loading notifications" detail="Checking your private inbox."/>:items.length===0?<EmptyPanel title="No notifications yet" detail="Important account and competition updates will appear here."/>:<div className="notification-list">{items.map(n=><article className={n.read_at?'notification-item':'notification-item unread'} key={n.id}><div className="notification-heading"><strong>{n.title}</strong><span>{new Date(n.created_at).toLocaleString()}</span></div><p>{n.body}</p>{n.href&&<Link to={n.href} className="mini-link" onClick={()=>{if(!n.read_at)void mark(n.id)}}>OPEN UPDATE <ArrowRight size={14}/></Link>}</article>)}</div>}
+  </main>
+}
+
 type PlayerRegistration={id:string;tournament_id:string;status:string;title:string;slug:string;mode:string;format:string;starts_at:string|null;match_id:string|null;match_title:string|null;match_scheduled_at:string|null;room_id:string|null;room_password:string|null}
 function MyTournamentsPage(){
   const navigate=useNavigate()
@@ -545,6 +562,7 @@ function App() {
     <Route path="/account/bookings" element={<MyBookingsPage/>}/>
     <Route path="/account/teams" element={<AccountTeamsPage/>}/>
     <Route path="/account/tournaments" element={<MyTournamentsPage/>}/>
+    <Route path="/account/notifications" element={<NotificationsPage/>}/>
     <Route path="/admin" element={<AdminPage/>}/>
     <Route path="/admin/tournaments" element={<AdminTournamentsPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
