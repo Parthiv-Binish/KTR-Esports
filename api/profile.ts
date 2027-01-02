@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { requireUser, json } from '../src/server/auth'
 
 export default async function handler(request: Request): Promise<Response> {
