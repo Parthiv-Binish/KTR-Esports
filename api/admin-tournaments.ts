@@ -8,18 +8,18 @@ export default async function handler(request: Request): Promise<Response> {
   if (!isAdmin(user)) return json({ error: 'FORBIDDEN' }, 403)
 
   if (request.method === 'GET') {
-    const [tournaments, registrations, matches, rounds, scoringRules, players] = await Promise.all([
+    const [tournaments, registrations, matches, rounds, scoringRules, players, disputes] = await Promise.all([
       user.sql`SELECT id,title,slug,description,mode,format,status,capacity,registered_count,require_approval,
-        registration_open_at,registration_close_at,starts_at,rules_text,created_at
+        registration_open_at,registration_close_at,starts_at,rules_text,roster_locked,checkin_required,checkin_opens_at,checkin_closes_at,created_at
         FROM tournaments ORDER BY created_at DESC LIMIT 100`,
-      user.sql`SELECT r.id,r.tournament_id,r.player_id,r.team_id,r.status,r.created_at,
+      user.sql`SELECT r.id,r.tournament_id,r.player_id,r.team_id,r.status,r.checked_in_at,r.created_at,
         t.title AS tournament_title,p.display_name,p.free_fire_ign,p.free_fire_uid,tm.name AS team_name
         FROM tournament_registrations r JOIN tournaments t ON t.id=r.tournament_id
         LEFT JOIN player_profiles p ON p.user_id=r.player_id
         LEFT JOIN teams tm ON tm.id=r.team_id
         ORDER BY CASE WHEN r.status='pending' THEN 0 ELSE 1 END,r.created_at ASC LIMIT 200`,
       user.sql`SELECT tm.id,tm.tournament_id,tm.round_id,tm.title,tm.scheduled_at,tm.map_name,tm.status,
-        tm.results_verified,tm.result_published,t.title AS tournament_title,t.mode AS mode,tm.team_one_id,tm.team_two_id,tm.team_one_score,tm.team_two_score,tm.winner_team_id
+        tm.results_verified,tm.result_published,tm.room_published,t.title AS tournament_title,t.mode AS mode,tm.team_one_id,tm.team_two_id,tm.team_one_score,tm.team_two_score,tm.winner_team_id
         FROM tournament_matches tm JOIN tournaments t ON t.id=tm.tournament_id
         ORDER BY tm.scheduled_at DESC NULLS LAST LIMIT 200`,
       user.sql`SELECT id,tournament_id,name,order_no,status FROM tournament_rounds ORDER BY tournament_id,order_no`,
@@ -29,12 +29,15 @@ export default async function handler(request: Request): Promise<Response> {
         FROM tournament_registrations r
         JOIN player_profiles p ON p.user_id=r.player_id OR p.user_id IN (SELECT user_id FROM team_members WHERE team_id=r.team_id)
         WHERE r.status='approved' ORDER BY r.tournament_id,p.display_name`,
+      user.sql`SELECT d.id,d.tournament_id,d.tournament_match_id,d.raised_by,d.category,d.description,d.status,d.resolution,d.created_at,t.title AS tournament_title,p.display_name AS reporter_name
+        FROM tournament_disputes d JOIN tournaments t ON t.id=d.tournament_id LEFT JOIN player_profiles p ON p.user_id=d.raised_by
+        ORDER BY CASE WHEN d.status='open' THEN 0 WHEN d.status='under_review' THEN 1 ELSE 2 END,d.created_at DESC LIMIT 200`,
     ])
-    return json({ tournaments, registrations, matches, rounds, scoringRules, players })
+    return json({ tournaments, registrations, matches, rounds, scoringRules, players, disputes })
   }
 
   if (request.method === 'POST') {
-    let body: { title?:string; slug?:string; description?:string; mode?:string; format?:string; capacity?:number; requireApproval?:boolean; registrationOpenAt?:string; registrationCloseAt?:string; startsAt?:string; rules?:string }
+    let body: { title?:string; slug?:string; description?:string; mode?:string; format?:string; capacity?:number; requireApproval?:boolean; registrationOpenAt?:string; registrationCloseAt?:string; startsAt?:string; rules?:string; checkinRequired?:boolean; checkinOpenAt?:string; checkinCloseAt?:string }
     try { body = await request.json() as typeof body } catch { return json({ error: 'INVALID_JSON' },400) }
     const title=body.title?.trim()
     const slug=(body.slug?.trim()||title?.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'')||'').slice(0,90)
@@ -45,10 +48,10 @@ export default async function handler(request: Request): Promise<Response> {
     const id=randomUUID()
     try{
       await user.sql`INSERT INTO tournaments(id,title,slug,description,mode,format,status,capacity,registered_count,require_approval,
-        registration_open_at,registration_close_at,starts_at,rules_text,created_by)
+        registration_open_at,registration_close_at,starts_at,rules_text,checkin_required,checkin_opens_at,checkin_closes_at,created_by)
         VALUES(${id},${title},${slug},${body.description?.trim().slice(0,2000)||null},${mode}::tournament_mode,${format}::tournament_format,
           'draft',${capacity},0,${body.requireApproval??true},${body.registrationOpenAt||null},${body.registrationCloseAt||null},
-          ${body.startsAt||null},${body.rules?.trim().slice(0,5000)||null},${user.id})`
+          ${body.startsAt||null},${body.rules?.trim().slice(0,5000)||null},${body.checkinRequired??false},${body.checkinOpenAt||null},${body.checkinCloseAt||null},${user.id})`
       await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data)
         VALUES(${randomUUID()},${user.id},'create_tournament','tournament',${id},${JSON.stringify({title,slug,mode,format,capacity})})`
       return json({tournamentId:id},201)
@@ -61,6 +64,43 @@ export default async function handler(request: Request): Promise<Response> {
   const action=body.action
   const tournamentId=body.tournamentId?.trim()
   if(!action) return json({error:'ACTION_REQUIRED'},400)
+
+  if(action==='lock_roster'||action==='unlock_roster'){
+    if(!tournamentId)return json({error:'TOURNAMENT_REQUIRED'},400)
+    const locked=action==='lock_roster'
+    const rows=await user.sql`UPDATE tournaments SET roster_locked=${locked},updated_at=now() WHERE id=${tournamentId} RETURNING id`
+    if(!rows[0])return json({error:'TOURNAMENT_NOT_FOUND'},404)
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data)
+      VALUES(${randomUUID()},${user.id},${action},'tournament',${tournamentId},${JSON.stringify({rosterLocked:locked})})`
+    return json({ok:true,rosterLocked:locked})
+  }
+
+  if(action==='set_checkin'){
+    if(!tournamentId)return json({error:'TOURNAMENT_REQUIRED'},400)
+    const open=(body as typeof body & {checkinOpenAt?:string}).checkinOpenAt||null
+    const close=(body as typeof body & {checkinCloseAt?:string}).checkinCloseAt||null
+    if(open&&close&&new Date(close)<=new Date(open))return json({error:'INVALID_CHECKIN_WINDOW'},400)
+    const rows=await user.sql`UPDATE tournaments SET checkin_required=true,checkin_opens_at=${open},checkin_closes_at=${close},updated_at=now()
+      WHERE id=${tournamentId} RETURNING id`
+    if(!rows[0])return json({error:'TOURNAMENT_NOT_FOUND'},404)
+    return json({ok:true})
+  }
+
+  if(action==='review_dispute'||action==='resolve_dispute'||action==='reject_dispute'){
+    const disputeId=(body as typeof body & {disputeId?:string}).disputeId?.trim()
+    const resolution=(body as typeof body & {resolution?:string}).resolution?.trim().slice(0,2000)||null
+    if(!disputeId)return json({error:'DISPUTE_REQUIRED'},400)
+    const status=action==='review_dispute'?'under_review':action==='resolve_dispute'?'resolved':'rejected'
+    const rows=await user.sql`UPDATE tournament_disputes SET status=${status},resolution=${resolution},
+      resolved_by=${status==='under_review'?null:user.id},resolved_at=${status==='under_review'?null:new Date().toISOString()}
+      WHERE id=${disputeId} AND status IN ('open','under_review') RETURNING id,tournament_id,raised_by`
+    if(!rows[0])return json({error:'DISPUTE_NOT_OPEN'},409)
+    if(status!=='under_review')await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+      VALUES(${randomUUID()},${rows[0].raised_by},'Tournament dispute updated',${resolution||'The KTR team updated your tournament dispute.'},'/account/tournaments')`
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+      VALUES(${randomUUID()},${user.id},${action},'tournament_dispute',${disputeId},${JSON.stringify({status,resolution})},${body.reason||null})`
+    return json({ok:true,status})
+  }
 
   if(['publish','close','archive'].includes(action)){
     if(!tournamentId)return json({error:'TOURNAMENT_REQUIRED'},400)
