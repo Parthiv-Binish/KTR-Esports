@@ -55,6 +55,9 @@ export default async function handler(request: Request): Promise<Response> {
       if (!reviewRows[0]) return json({ error: 'BOOKING_ALREADY_REVIEWED' }, 409)
       await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,before_data,after_data,reason)
         VALUES (${auditId},${user.id},${action},'custom_booking',${bookingId},${JSON.stringify(current)},${JSON.stringify(nowState)},${body.internalNote?.trim().slice(0,1000) || null})`
+      await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+        SELECT ${randomUUID()},user_id,${decision==='approved'?'Custom room request approved':'Custom room request declined'},${body.playerNote?.trim().slice(0,500)||'Your custom-room request has been reviewed by the KTR team.'},'/account/bookings'
+        FROM custom_bookings WHERE id=${bookingId}`
       return json({ ok: true, reviewStatus: decision })
     }
 
@@ -72,6 +75,8 @@ export default async function handler(request: Request): Promise<Response> {
         user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,before_data,after_data,reason)
           VALUES (${auditId},${user.id},'schedule','custom_booking',${bookingId},${JSON.stringify(current)},${JSON.stringify({scheduledAt:scheduled.toISOString(),matchId})},${body.reason?.slice(0,1000) || null})`,
       ])
+      await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+        SELECT ${randomUUID()},user_id,'Custom match scheduled','Your custom match has been scheduled. Check your booking page for the time and room updates.','/account/bookings' FROM custom_bookings WHERE id=${bookingId}`
       return json({ ok: true, matchStatus: 'upcoming' })
     }
 
@@ -87,6 +92,10 @@ export default async function handler(request: Request): Promise<Response> {
         user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,before_data,after_data,reason)
           VALUES (${auditId},${user.id},${action},'custom_booking',${bookingId},${JSON.stringify(current)},${JSON.stringify({matchStatus:next})},${body.reason?.slice(0,1000) || null})`,
       ])
+      await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+        SELECT ${randomUUID()},user_id,${action==='start'?'Custom match is live':action==='complete'?'Custom match completed':'Custom match cancelled'},
+          ${action==='start'?'Your custom match is now in progress.':action==='complete'?'Your custom match has been marked complete.':'Your custom match has been cancelled.'},'/account/bookings'
+        FROM custom_bookings WHERE id=${bookingId}`
       return json({ ok: true, matchStatus: next })
     }
 
@@ -107,6 +116,9 @@ export default async function handler(request: Request): Promise<Response> {
         user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
           VALUES(${randomUUID()},${user.id},'set_room_credentials','custom_match',${matchRows[0].id},${JSON.stringify({published:publish})},${body.internalNote?.slice(0,1000)||null})`,
       ])
+      if(publish)await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+        SELECT ${randomUUID()},user_id,'Custom room access is ready','The KTR team published your room ID and password. Open your booking page to view them.','/account/bookings'
+        FROM custom_bookings WHERE id=${bookingId}`
       return json({ ok: true, roomPublished: publish })
     }
 
@@ -147,6 +159,10 @@ export default async function handler(request: Request): Promise<Response> {
       if (!published[0]) return json({ error: 'RESULT_MUST_BE_VERIFIED_BEFORE_PUBLICATION' }, 409)
       await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
         VALUES (${auditId},${user.id},'publish_result','custom_match',${matchId},${JSON.stringify({outcome:published[0].outcome,version:published[0].version,published:true})},${body.reason?.slice(0,1000) || null})`
+      await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+        SELECT ${randomUUID()},b.user_id,'Official match result published',
+          'Your custom match result is now public: '||${String(published[0].outcome)}||'.','/account/bookings'
+        FROM custom_bookings b WHERE b.id=${bookingId}`
       return json({ ok: true, resultStatus: 'published' })
     }
 
