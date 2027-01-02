@@ -86,10 +86,10 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   if(action==='create_round'){
-    if(!tournamentId||!body.roundName?.trim()||!Number.isInteger(body.roundNumber)||Number(body.roundNumber)<1)return json({error:'INVALID_ROUND'},400)
+    if(!tournamentId||!body.roundName?.trim()||!Number.isInteger(Number(body.roundNumber))||Number(body.roundNumber)<1)return json({error:'INVALID_ROUND'},400)
     const id=randomUUID()
     await user.sql`INSERT INTO tournament_rounds(id,tournament_id,name,order_no,status)
-      VALUES(${id},${tournamentId},${body.roundName.trim().slice(0,80)},${body.roundNumber},'upcoming')`
+      VALUES(${id},${tournamentId},${body.roundName.trim().slice(0,80)},${Number(body.roundNumber)},'upcoming')`
     await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data)
       VALUES(${randomUUID()},${user.id},'create_round','tournament_round',${id},${JSON.stringify({tournamentId,name:body.roundName,order:body.roundNumber})})`
     return json({roundId:id},201)
