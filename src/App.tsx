@@ -13,11 +13,14 @@ const nav = [
   { label: 'Matches', to: '/matches' },
   { label: 'Leaderboard', to: '/leaderboards' },
   { label: 'Teams', to: '/teams' },
+  { label: 'News', to: '/announcements' },
 ]
 
 function Header() {
   const [open, setOpen] = useState(false)
+  const [signedIn,setSignedIn]=useState(false)
   const location = useLocation()
+  useEffect(()=>{authClient.getSession().then(({data})=>setSignedIn(!!data?.user)).catch(()=>setSignedIn(false))},[location.pathname])
   return <header className="site-header">
     <Link to="/" className="brand" aria-label="KTR Esports home">
       <span className="brand-mark">KTR<span>.</span></span>
@@ -27,8 +30,7 @@ function Header() {
       {nav.map(item => <Link key={item.to} to={item.to} onClick={() => setOpen(false)} className={location.pathname === item.to ? 'active' : ''}>{item.label}</Link>)}
     </nav>
     <div className="header-actions">
-      <Link to="/login" className="login-link">Sign in</Link>
-      <Link to="/register" className="button button-pink button-small">Join the arena <ArrowRight size={15}/></Link>
+      {signedIn?<Link to="/account" className="login-link">Player portal</Link>:<><Link to="/login" className="login-link">Sign in</Link><Link to="/register" className="button button-pink button-small">Join the arena <ArrowRight size={15}/></Link></>}
     </div>
     <button className="mobile-menu" onClick={() => setOpen(v => !v)} aria-label={open ? 'Close menu' : 'Open menu'}>{open ? <X/> : <Menu/>}</button>
   </header>
@@ -39,6 +41,8 @@ function EmptyPanel({ title, detail }: { title: string; detail: string }) {
 }
 
 function Home() {
+  const [publicData,setPublicData]=useState<{tournaments:PublicItem[];matches:PublicItem[];leaderboard:PublicItem[];teamLeaderboard:PublicItem[]}|null>(null)
+  useEffect(()=>{fetch('/api/public').then(r=>{if(!r.ok)throw new Error('Public records unavailable');return r.json() as Promise<typeof publicData>}).then(data=>setPublicData(data)).catch(()=>setPublicData(null))},[])
   return <>
     <section className="hero">
       <div className="hero-grid" />
@@ -74,12 +78,12 @@ function Home() {
 
     <section className="section-block section-dark">
       <div className="section-heading"><div><div className="eyebrow">02 / MATCH CENTRE</div><h2>THE <em>FRONTLINE.</em></h2></div><Link to="/matches" className="text-link">MATCH CENTRE <ArrowRight size={15}/></Link></div>
-      <EmptyPanel title="No live matches right now" detail="When a match goes live, its verified status and available details will appear here."/>
+      {publicData?.matches?.length?<div className="public-grid">{publicData.matches.slice(0,3).map((m,i)=><article className="public-card" key={String(m.id||i)}><div className="public-card-top"><span>MATCH CENTRE</span><b>{String(m.status||'SCHEDULED').replaceAll('_',' ').toUpperCase()}</b></div><h2>{String(m.title||'KTR Match')}</h2><p className="public-meta">{m.scheduled_at?new Date(String(m.scheduled_at)).toLocaleString():'Schedule pending'}</p>{m.outcome&&<p className="public-detail">Result: {String(m.outcome).toUpperCase()}</p>}</article>)}</div>:<EmptyPanel title="No live matches right now" detail="When a match goes live, its verified status and available details will appear here."/>}
     </section>
 
     <section className="section-block">
       <div className="section-heading"><div><div className="eyebrow">03 / THE RANKINGS</div><h2>MAKE IT <em>COUNT.</em></h2></div><Link to="/leaderboards" className="text-link">FULL RANKINGS <ArrowRight size={15}/></Link></div>
-      <EmptyPanel title="Rankings are getting ready" detail="Official player and team standings will appear after results are verified and published."/>
+      {(publicData?.leaderboard?.length||publicData?.teamLeaderboard?.length)?<div className="public-grid">{[...(publicData?.leaderboard||[]).slice(0,3).map(p=>({...p,entry_type:'PLAYER'})),...(publicData?.teamLeaderboard||[]).slice(0,3).map(p=>({...p,entry_type:'TEAM'}))].slice(0,4).map((p,i)=><article className="public-card" key={String(p.user_id||p.id||i)}><div className="public-card-top"><span>{String(p.entry_type)}</span><b>#{i+1}</b></div><h2>{String(p.display_name||p.name||'Competitor')}</h2><p className="public-meta">{String(p.points||0)} POINTS · {String(p.kills||0)} KILLS</p></article>)}</div>:<EmptyPanel title="Rankings are getting ready" detail="Official player and team standings will appear after results are verified and published."/>}
     </section>
     <section className="join-strip"><div><div className="eyebrow">YOUR PLACE IS WAITING</div><h2>PLAY WITH <em>PURPOSE.</em></h2></div><Link to="/register" className="button button-pink">Create player account <ArrowRight size={17}/></Link></section>
   </>
