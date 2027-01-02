@@ -39,14 +39,31 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - Lucide icons.
 - Vercel-compatible static frontend build.
 
-## Backend foundation in progress
+## Implementation status
 
-- Existing Neon project and database are connected to the Vercel project.
-- Neon Managed Auth client integration and sign-in / registration UI are being implemented.
-- Server-side Neon health endpoint and public esports data endpoint are present.
-- The existing database already contains a populated esports schema; the proposed bootstrap migration was incompatible and has been archived.
-- Player/admin APIs, server-side role authorization, booking/tournament workflows and end-to-end tests are still in progress.
+### Implemented and connected
 
-See [the live schema audit](db/SCHEMA_AUDIT.md) before database changes. Do not apply the archived `0001_core_schema.sql`.
+- React + TypeScript + Vite esports frontend with public tournament, match, team and leaderboard pages.
+- Neon Managed Auth sign-in and registration UI.
+- Server-side Neon JWT verification and role resolution.
+- Player profile API and profile editor.
+- Custom-room booking creation, player booking history and admin review queue.
+- Admin booking approval/rejection, scheduling, match state transitions and result draft/verification/publication.
+- Encrypted custom-room credential storage and owner-only publication.
+- Tournament creation, publication, registration approval and player registration tracking.
+- Team creation, invitations and team registration.
+- Tournament rounds, fixtures, versioned scoring rules, player kill/placement entry, result verification and leaderboard publication.
+- Tournament room credential publication for registered entrants.
+- Live Neon schema audited; additive result-history migrations tested on a child branch and applied to the live database.
+- CI runs security unit tests, TypeScript checks and the Vite production build.
 
+### Remaining release checks
+
+- End-to-end browser tests for real sign-up/sign-in, player registration, team invitations, booking review, room publication and tournament scoring.
+- Confirm the correct Super Admin identity and validate all role assignments with the owner.
+- Verify trusted origins for the production domain and auth callback behavior.
+- Confirm the final production deployment and smoke-test /api/health, /api/public, player APIs and admin APIs.
+- Final accessibility, mobile and security audit.
+
+No deployment should be considered production-ready until these release checks pass.
 See the specification before implementing or changing product behavior. Unconfirmed implementation choices should be documented as decisions needed rather than silently assumed.
