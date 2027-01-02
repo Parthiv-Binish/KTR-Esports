@@ -19,12 +19,12 @@ export default async function handler(request: Request): Promise<Response> {
         LEFT JOIN match_room_credentials c ON c.match_id=m.id AND c.published=true
         WHERE b.user_id=${user.id}
         ORDER BY b.created_at DESC LIMIT 100`
-    ])
+    ]) as [Array<Record<string, unknown>>, Array<Record<string, unknown>>]
     return json({ formats, bookings })
   }
 
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
-  const profiles = await user.sql`SELECT display_name,free_fire_ign,free_fire_uid FROM player_profiles WHERE user_id=${user.id} LIMIT 1`
+  const profiles = await user.sql`SELECT display_name,free_fire_ign,free_fire_uid FROM player_profiles WHERE user_id=${user.id} LIMIT 1` as Array<Record<string, unknown>>
   if (!profiles[0]?.free_fire_uid) return json({ error: 'PROFILE_REQUIRED' }, 409)
 
   let body: { formatId?: string; type?: string; note?: string; superChatReference?: string; preferredAt?: string }
