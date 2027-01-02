@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { requireUser, isAdmin, json } from '../src/server/auth'
+import { encryptRoomCredential } from '../src/server/room-credentials'
 
 export default async function handler(request: Request): Promise<Response> {
   const user = await requireUser(request)
@@ -165,6 +166,20 @@ export default async function handler(request: Request): Promise<Response> {
         VALUES(${randomUUID()},${user.id},'verify_tournament_match','tournament_match',${matchId},${JSON.stringify({verified:true})},${body.reason||null})`,
     ])
     return json({ok:true,verified:true})
+  }
+
+  if(action==='set_tournament_room'){
+    const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
+    const roomId=(body as typeof body & {roomId?:string}).roomId?.trim()
+    const roomPassword=(body as typeof body & {roomPassword?:string}).roomPassword?.trim()
+    const publish=(body as typeof body & {publishRoom?:boolean}).publishRoom===true
+    if(!tournamentId||!matchId||!roomId||!roomPassword||roomId.length>80||roomPassword.length>80)return json({error:'INVALID_ROOM_CREDENTIALS'},400)
+    const match=await user.sql`SELECT id FROM tournament_matches WHERE id=${matchId} AND tournament_id=${tournamentId} LIMIT 1`
+    if(!match[0])return json({error:'TOURNAMENT_MATCH_NOT_FOUND'},404)
+    await user.sql`UPDATE tournament_matches SET room_id=${encryptRoomCredential(roomId)},room_password=${encryptRoomCredential(roomPassword)},room_published=${publish} WHERE id=${matchId}`
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data)
+      VALUES(${randomUUID()},${user.id},'set_tournament_room','tournament_match',${matchId},${JSON.stringify({published:publish})})`
+    return json({ok:true,roomPublished:publish})
   }
 
   if(action==='publish_tournament_match'){
