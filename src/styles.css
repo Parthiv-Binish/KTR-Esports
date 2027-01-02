@@ -90,3 +90,11 @@
 .team-picker select{height:44px;padding:0 12px;background:#0b0a0f;border:1px solid #39333e;color:#f5f1f6}
 .tournament-notice{margin-top:20px}
 @media(max-width:600px){.tournament-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.tournament-overview>div:nth-child(2){border-right:0}.tournament-overview>div:nth-child(-n+2){border-bottom:1px solid #ffffff12}}
+
+.room-admin-panel{margin-top:20px;padding:16px;border:1px solid #ffffff17;background:#0d0c11}
+.room-admin-panel>strong{display:block;margin-bottom:12px;color:var(--pink2);font-size:8px;letter-spacing:1.3px}
+.room-admin-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.room-admin-fields input{height:38px;min-width:0;padding:0 10px;border:1px solid #39333e;background:#09080c;color:#f5f1f6;font:500 11px 'DM Sans'}
+.room-admin-panel .admin-check{display:flex;align-items:center;gap:8px;margin:12px 0;color:#c9c3ce;font-size:8px;letter-spacing:1px}
+.room-admin-panel .admin-check input{width:14px;height:14px}
+@media(max-width:650px){.room-admin-fields{grid-template-columns:1fr}.room-admin-panel>.button{width:100%}}
