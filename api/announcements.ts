@@ -3,6 +3,13 @@ import { requireUser, isAdmin, json } from '../src/server/auth'
 
 export default async function handler(request:Request):Promise<Response>{
   if(request.method==='GET'){
+    if(request.headers.get('authorization')){
+      const user=await requireUser(request)
+      if(!user)return json({error:'UNAUTHORIZED'},401)
+      if(!isAdmin(user))return json({error:'FORBIDDEN'},403)
+      const rows=await user.sql`SELECT id,title,body,published,created_at FROM announcements ORDER BY created_at DESC LIMIT 100`
+      return json({announcements:rows})
+    }
     const databaseUrl=process.env.DATABASE_URL
     if(!databaseUrl)return json({error:'DATABASE_NOT_CONFIGURED'},503)
     const {neon}=await import('@neondatabase/serverless')
