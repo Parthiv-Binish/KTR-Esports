@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { requireUser, isAdmin, json } from '../src/server/auth'
 import { encryptRoomCredential } from '../src/server/room-credentials'
 
-type AdminAction = 'approve' | 'reject' | 'schedule' | 'start' | 'complete' | 'cancel' | 'save_result' | 'verify_result' | 'publish_result'
+type AdminAction = 'approve' | 'reject' | 'schedule' | 'start' | 'complete' | 'cancel' | 'save_result' | 'verify_result' | 'publish_result' | 'set_room'
 
 export default async function handler(request: Request): Promise<Response> {
   const user = await requireUser(request)
