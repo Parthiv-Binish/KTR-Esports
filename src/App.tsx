@@ -172,13 +172,14 @@ function AuthPage({ register = false }: { register?: boolean }) {
 function AccountPage() {
   const navigate = useNavigate()
   const [user, setUser] = useState<{ name?: string; email?: string } | null>(null)
+  const [roles,setRoles]=useState<string[]>([])
   const [loading, setLoading] = useState(true)
   useEffect(() => {
     let active = true
     authClient.getSession().then(({ data }) => {
       if (!active) return
       if (!data?.user) navigate('/login', { replace: true })
-      else setUser({ name: data.user.name, email: data.user.email })
+      else { setUser({ name: data.user.name, email: data.user.email }); apiRequest<{roles:string[]}>('/api/profile').then(profile=>setRoles(profile.roles||[])).catch(()=>{}) }
     }).catch(() => {
       if (active) navigate('/login', { replace: true })
     }).finally(() => { if (active) setLoading(false) })
@@ -189,7 +190,7 @@ function AccountPage() {
     navigate('/')
   }
   if (loading || !user) return <main className="inner-page"><div className="eyebrow">PLAYER ACCESS</div><h1>LOADING <em>PROFILE.</em></h1></main>
-  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><Link to="/account/tournaments" className="button button-outline">MY TOURNAMENTS</Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><Link to="/account/tournaments" className="button button-outline">MY TOURNAMENTS</Link>{roles.some(role=>['admin','moderator','super_admin'].includes(role))&&<Link to="/admin" className="button button-outline">ADMIN CONTROL</Link>}<button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
 }
 type PublicTournament={id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;starts_at:string|null;registration_open_at:string|null;registration_close_at:string|null}
 function TournamentDetailPage(){
