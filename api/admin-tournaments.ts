@@ -155,6 +155,8 @@ export default async function handler(request: Request): Promise<Response> {
   if(action==='verify_tournament_match'){
     const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
     if(!tournamentId||!matchId)return json({error:'MATCH_REQUIRED'},400)
+    const matchCheck=await user.sql`SELECT id FROM tournament_matches WHERE id=${matchId} AND tournament_id=${tournamentId} LIMIT 1`
+    if(!matchCheck[0])return json({error:'TOURNAMENT_MATCH_NOT_FOUND'},404)
     const stats=await user.sql`SELECT count(*)::int AS total FROM match_player_stats WHERE tournament_match_id=${matchId}`
     if(!stats[0]||Number(stats[0].total)===0)return json({error:'MATCH_STATS_REQUIRED'},409)
     await user.sql.transaction([
