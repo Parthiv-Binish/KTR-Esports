@@ -218,7 +218,9 @@ export default async function handler(request: Request): Promise<Response> {
     if(matchMode[0].mode==='cs'){
       if(!matchMode[0].team_one_id||!matchMode[0].team_two_id||matchMode[0].team_one_score===null||matchMode[0].team_two_score===null)return json({error:'CS_RESULT_REQUIRED'},409)
     }else{
-      const stats=await user.sql`SELECT count(*)::int AS total FROM match_player_stats WHERE tournament_match_id=${matchId}`
+      const stats=await user.sql`SELECT
+        (SELECT count(*) FROM match_player_stats WHERE tournament_match_id=${matchId})+
+        (SELECT count(*) FROM match_team_results WHERE tournament_match_id=${matchId}) AS total`
       if(!stats[0]||Number(stats[0].total)===0)return json({error:'MATCH_STATS_REQUIRED'},409)
     }
     await user.sql.transaction([
