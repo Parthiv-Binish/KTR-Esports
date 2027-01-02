@@ -118,3 +118,11 @@
 .audit-event summary{cursor:pointer;color:#f3a2c7;font-weight:800;letter-spacing:1px}
 .audit-event pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;padding:12px;background:#09080c;color:#bcb3c0;font-size:9px}
 @media(max-width:560px){.audit-head{align-items:flex-start;flex-direction:column}}
+
+.role-list{display:grid;gap:8px;max-width:1000px;margin-top:24px}
+.role-row{display:grid;grid-template-columns:minmax(0,1fr) 160px auto;align-items:center;gap:14px;padding:16px;background:#111015;border:1px solid #ffffff14}
+.role-row strong{font:800 20px 'Barlow Condensed';color:#f4eef5}
+.role-row p{margin:4px 0;color:#aaa3b0;font-size:9px}
+.role-row small{color:#77717e;font-size:8px;overflow-wrap:anywhere}
+.role-row select{height:38px;padding:0 10px;background:#09080c;border:1px solid #39333e;color:#f5f1f6;font:500 11px 'DM Sans'}
+@media(max-width:600px){.role-row{grid-template-columns:1fr}.role-row .button{width:100%}}
