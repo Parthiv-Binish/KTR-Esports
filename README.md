@@ -19,6 +19,7 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - [UX audit, page inventory and end-to-end workflow blueprint](docs/UX_WORKFLOW_AUDIT.md)
 - [Implementation roadmap](docs/IMPLEMENTATION_PLAN.md)
 - [Repository audit](docs/REPOSITORY_AUDIT.md)
+- [Backend architecture decision](docs/ARCHITECTURE.md)
 
 ## Product rules
 
@@ -37,13 +38,13 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - Lucide icons.
 - Vercel-compatible static frontend build.
 
-## Planned backend foundation
+## Backend foundation in progress
 
-- Neon PostgreSQL for persistent data.
-- Secure server-side API layer and database access.
-- Authentication and role-based access control.
-- Database migrations and automated workflow tests.
+- Neon PostgreSQL schema migration committed at `db/migrations/0001_core_schema.sql`.
+- Vercel serverless health endpoint at `/api/health` using the server-only Neon driver.
+- `DATABASE_URL` is read only by the server; no database secret is exposed to the browser.
+- Authentication, authorization, feature APIs and automated workflow tests remain in progress.
 
-The backend, authentication and database are not connected yet. See [repository audit](docs/REPOSITORY_AUDIT.md) for current implementation scope.
+The migration has not yet been applied to a connected Neon database. `/api/health` will report `not_configured` until `DATABASE_URL` is configured in the server environment. See [architecture](docs/ARCHITECTURE.md) and [repository audit](docs/REPOSITORY_AUDIT.md) for implementation boundaries.
 
 See the specification before implementing or changing product behavior. Unconfirmed implementation choices should be documented as decisions needed rather than silently assumed.
