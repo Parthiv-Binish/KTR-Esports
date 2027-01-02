@@ -71,7 +71,7 @@ export default async function handler(request: Request): Promise<Response> {
     await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
       VALUES(${randomUUID()},${user.id},${action},'tournament',${tournamentId},${JSON.stringify({status})},${body.reason||null})`
     if(action==='publish')await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
-      SELECT ${randomUUID()},r.player_id,'Tournament registration is open','A KTR tournament is now open for registration. Explore the tournament hub.','/tournaments'
+      SELECT gen_random_uuid()::text,r.player_id,'Tournament registration is open','A KTR tournament is now open for registration. Explore the tournament hub.','/tournaments'
       FROM tournament_registrations r WHERE r.tournament_id=${tournamentId} AND r.player_id IS NOT NULL AND r.status='approved'`
     return json({ok:true,status})
   }
