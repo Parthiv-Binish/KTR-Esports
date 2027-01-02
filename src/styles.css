@@ -107,3 +107,14 @@
 .notification-heading span{font-size:8px;color:#8b8491}
 .notification-item p{font-size:11px;line-height:1.7;color:#aaa3b0}
 @media(max-width:560px){.notification-heading{align-items:flex-start;flex-direction:column}}
+
+.audit-list{display:grid;gap:10px;max-width:1000px;margin-top:24px}
+.audit-event{padding:18px;background:#111015;border:1px solid #ffffff14}
+.audit-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.audit-head strong{font:800 18px 'Barlow Condensed';color:var(--pink2);letter-spacing:.6px}
+.audit-head span{font-size:8px;color:#8b8491}
+.audit-event p{font-size:10px;line-height:1.6;color:#aaa3b0}
+.audit-event details{margin-top:10px;color:#cfc6d3;font-size:9px}
+.audit-event summary{cursor:pointer;color:#f3a2c7;font-weight:800;letter-spacing:1px}
+.audit-event pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;padding:12px;background:#09080c;color:#bcb3c0;font-size:9px}
+@media(max-width:560px){.audit-head{align-items:flex-start;flex-direction:column}}
