@@ -51,7 +51,9 @@ A booking is not an opponent-matching lobby. The player who submits the booking 
 - Admin booking approval/rejection, scheduling, match state transitions and result draft/verification/publication.
 - Encrypted custom-room credential storage and owner-only publication.
 - Tournament creation, publication, registration approval and player registration tracking.
-- Team creation, invitations and team registration.
+- Team creation, invitations, team registration and team standings.
+- Clash Squad series scores and Battle Royale player/team scoring.
+- Player notifications, public announcements, admin audit trail and Super Admin role management.
 - Tournament rounds, fixtures, versioned scoring rules, player kill/placement entry, result verification and leaderboard publication.
 - Tournament room credential publication for registered entrants.
 - Live Neon schema audited; additive result-history migrations tested on a child branch and applied to the live database.
