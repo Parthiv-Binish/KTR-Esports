@@ -117,6 +117,7 @@ function ListingPage({ eyebrow, title, description, dataKey }: { eyebrow: string
           <div className="public-card-top"><span>{dataKey.replace('leaderboard','rankings').toUpperCase()}</span>{status && <b>{status}</b>}</div>
           <h2>{name}</h2>
           {meta.length > 0 && <p className="public-meta">{meta.join(' · ')}</p>}
+          {item.team_one_score !== undefined && item.team_one_score !== null && <p className="public-detail">{String(item.team_one_name||'Team 1')} {String(item.team_one_score)} — {String(item.team_two_score)} {String(item.team_two_name||'Team 2')}</p>}
           {detail && <p className="public-detail">{String(detail)}</p>}
           {dataKey==='tournaments'&&item.slug&&<Link className="mini-link" to={`/tournaments/${String(item.slug)}`}>VIEW COMPETITION <ArrowRight size={14}/></Link>}
         </article>
