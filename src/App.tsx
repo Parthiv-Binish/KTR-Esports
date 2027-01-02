@@ -325,6 +325,23 @@ type AdminRegistration = {id:string;tournament_id:string;status:string;tournamen
 function AdminTournamentsPage(){
   const [tournaments,setTournaments]=useState<AdminTournament[]>([])
   const [registrations,setRegistrations]=useState<AdminRegistration[]>([])
+  const [matches,setMatches]=useState<AdminTournamentMatch[]>([])
+  const [rounds,setRounds]=useState<AdminRound[]>([])
+  const [players,setPlayers]=useState<AdminEntrant[]>([])
+  const [selectedTournament,setSelectedTournament]=useState('')
+  const [roundName,setRoundName]=useState('Round 1')
+  const [roundNumber,setRoundNumber]=useState('1')
+  const [matchTitle,setMatchTitle]=useState('')
+  const [roundId,setRoundId]=useState('')
+  const [matchAt,setMatchAt]=useState('')
+  const [mapName,setMapName]=useState('Bermuda')
+  const [killPoints,setKillPoints]=useState('1')
+  const [placementPoints,setPlacementPoints]=useState('{\"1\":12,\"2\":9,\"3\":8,\"4\":7,\"5\":6,\"6\":5,\"7\":4,\"8\":3,\"9\":2,\"10\":1}')
+  const [statsMatch,setStatsMatch]=useState('')
+  const [statsPlayer,setStatsPlayer]=useState('')
+  const [statsKills,setStatsKills]=useState('0')
+  const [statsPlacement,setStatsPlacement]=useState('1')
+  const [statsNote,setStatsNote]=useState('')
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -339,7 +356,7 @@ function AdminTournamentsPage(){
   const [closeAt,setCloseAt]=useState('')
   const [rules,setRules]=useState('')
   async function load(){
-    try{const data=await apiRequest<{tournaments:AdminTournament[];registrations:AdminRegistration[]}>('/api/admin-tournaments');setTournaments(data.tournaments);setRegistrations(data.registrations);setError('')}
+    try{const data=await apiRequest<{tournaments:AdminTournament[];registrations:AdminRegistration[];matches:AdminTournamentMatch[];rounds:AdminRound[];players:AdminEntrant[]}>('/api/admin-tournaments');setTournaments(data.tournaments);setRegistrations(data.registrations);setMatches(data.matches);setRounds(data.rounds);setPlayers(data.players);if(!selectedTournament&&data.tournaments[0])setSelectedTournament(data.tournaments[0].id);setError('')}
     catch(err){setError(err instanceof Error?err.message:'Tournament operations unavailable.')}
     finally{setLoading(false)}
   }
@@ -376,6 +393,24 @@ function AdminTournamentsPage(){
     </section>
     <section className="admin-tournament-section"><div className="eyebrow">02 / COMPETITION CONTROL</div><h2>TOURNAMENT <em>REGISTER.</em></h2>
       {loading?<EmptyPanel title="Loading tournaments" detail="Reading competition records."/>:tournaments.length===0?<EmptyPanel title="No tournaments created" detail="Create the first competition above."/>:<div className="public-grid">{tournaments.map(t=><article className="public-card" key={t.id}><div className="public-card-top"><span>{t.mode.toUpperCase()} · {t.format.toUpperCase()}</span><b>{t.status.toUpperCase()}</b></div><h2>{t.title}</h2><p className="public-meta">{t.registered_count} / {t.capacity} SLOTS · {t.require_approval?'MANUAL APPROVAL':'AUTO APPROVAL'}</p>{t.starts_at&&<p className="public-detail">{new Date(t.starts_at).toLocaleString()}</p>}<div className="admin-actions">{t.status==='draft'&&<button className="button button-pink" disabled={busy} onClick={()=>void act({action:'publish',tournamentId:t.id})}>PUBLISH</button>}{t.status==='published'&&<button className="button button-outline" disabled={busy} onClick={()=>void act({action:'close',tournamentId:t.id})}>CLOSE REGISTRATION</button>}</div></article>)}</div>}
+    </section>
+    <section className="admin-tournament-section"><div className="eyebrow">04 / MATCH OPERATIONS</div><h2>ROUNDS & <em>FIXTURES.</em></h2>
+      <div className="admin-tool-grid">
+        <label>SELECT TOURNAMENT<select value={selectedTournament} onChange={e=>setSelectedTournament(e.target.value)}>{tournaments.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+        <form className="admin-tool-form" onSubmit={e=>{e.preventDefault();void act({action:'create_round',tournamentId:selectedTournament,roundName,roundNumber})}}>
+          <strong>CREATE ROUND</strong><input required value={roundName} onChange={e=>setRoundName(e.target.value)} placeholder="Round name"/><input type="number" min="1" value={roundNumber} onChange={e=>setRoundNumber(e.target.value)}/><button className="button button-outline" disabled={busy||!selectedTournament}>ADD ROUND</button>
+        </form>
+        <form className="admin-tool-form" onSubmit={e=>{e.preventDefault();void act({action:'create_match',tournamentId:selectedTournament,matchTitle,roundId,scheduledAt:matchAt,mapName})}}>
+          <strong>CREATE MATCH</strong><input required value={matchTitle} onChange={e=>setMatchTitle(e.target.value)} placeholder="Lobby / match title"/><select value={roundId} onChange={e=>setRoundId(e.target.value)}><option value="">No round</option>{rounds.filter(r=>r.tournament_id===selectedTournament).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select><input type="datetime-local" value={matchAt} onChange={e=>setMatchAt(e.target.value)}/><input value={mapName} onChange={e=>setMapName(e.target.value)} placeholder="Map"/><button className="button button-outline" disabled={busy||!selectedTournament}>CREATE FIXTURE</button>
+        </form>
+        <form className="admin-tool-form" onSubmit={e=>{e.preventDefault();void act({action:'save_scoring_rules',tournamentId:selectedTournament,killPoints,placementPoints})}}>
+          <strong>SCORING RULES</strong><label>KILL POINTS<input type="number" min="0" max="100" value={killPoints} onChange={e=>setKillPoints(e.target.value)}/></label><label>PLACEMENT POINTS JSON<textarea value={placementPoints} onChange={e=>setPlacementPoints(e.target.value)}/></label><button className="button button-outline" disabled={busy||!selectedTournament}>SAVE RULE VERSION</button>
+        </form>
+        <form className="admin-tool-form" onSubmit={e=>{e.preventDefault();void act({action:'save_player_stats',tournamentId:selectedTournament,matchId:statsMatch,playerId:statsPlayer,kills:statsKills,placement:statsPlacement,notes:statsNote})}}>
+          <strong>ENTER PLAYER RESULT</strong><select required value={statsMatch} onChange={e=>setStatsMatch(e.target.value)}><option value="">Select match</option>{matches.filter(m=>m.tournament_id===selectedTournament).map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select><select required value={statsPlayer} onChange={e=>setStatsPlayer(e.target.value)}><option value="">Select registered player</option>{players.filter(p=>p.tournament_id===selectedTournament).map(p=><option key={p.user_id} value={p.user_id}>{p.display_name} · {p.free_fire_ign||'IGN pending'}</option>)}</select><input type="number" min="0" max="99" value={statsKills} onChange={e=>setStatsKills(e.target.value)} aria-label="Kills"/><input type="number" min="1" max="100" value={statsPlacement} onChange={e=>setStatsPlacement(e.target.value)} aria-label="Placement"/><input value={statsNote} onChange={e=>setStatsNote(e.target.value)} placeholder="Admin notes"/><button className="button button-pink" disabled={busy||!selectedTournament}>SAVE PLAYER STATS</button>
+        </form>
+      </div>
+      <div className="admin-queue">{matches.filter(m=>m.tournament_id===selectedTournament).map(m=><article className="admin-booking" key={m.id}><div className="admin-booking-head"><div><span className="tag tag-pink">{m.tournament_title}</span><h2>{m.title}</h2></div><div className="admin-state">{m.status.toUpperCase()}<br/>{m.results_verified?'VERIFIED':'UNVERIFIED'}<br/>{m.result_published?'PUBLISHED':'UNPUBLISHED'}</div></div><p className="public-meta">{m.map_name||'Map not set'} {m.scheduled_at?'· '+new Date(m.scheduled_at).toLocaleString():''}</p><div className="admin-actions">{!m.results_verified&&<button className="button button-outline" disabled={busy} onClick={()=>void act({action:'verify_tournament_match',tournamentId:selectedTournament,matchId:m.id})}>VERIFY RESULTS</button>}{m.results_verified&&!m.result_published&&<button className="button button-pink" disabled={busy} onClick={()=>void act({action:'publish_tournament_match',tournamentId:selectedTournament,matchId:m.id})}>PUBLISH STANDINGS</button>}</div></article>)}</div>
     </section>
     <section className="admin-tournament-section"><div className="eyebrow">03 / REGISTRATION DESK</div><h2>PLAYER <em>ENTRIES.</em></h2>
       {registrations.filter(r=>r.status==='pending').length===0?<EmptyPanel title="No pending registrations" detail="New competition entries awaiting review will appear here."/>:<div className="admin-queue">{registrations.filter(r=>r.status==='pending').map(r=><article className="admin-booking" key={r.id}><div className="admin-booking-head"><div><span className="tag tag-pink">{r.tournament_title}</span><h2>{r.team_name||r.display_name||r.free_fire_ign||'Player entry'}</h2></div><div className="admin-state">PENDING</div></div><p className="public-meta">{r.free_fire_uid?'UID '+r.free_fire_uid:''}</p><div className="admin-actions"><button className="button button-pink" disabled={busy} onClick={()=>void act({action:'approve_registration',registrationId:r.id})}>APPROVE ENTRY</button><button className="button button-outline" disabled={busy} onClick={()=>void act({action:'reject_registration',registrationId:r.id})}>REJECT ENTRY</button></div></article>)}</div>}
