@@ -76,10 +76,18 @@ export default async function handler(request: Request): Promise<Response> {
       if(locked[0])return json({error:'ROSTER_LOCKED',message:'The tournament roster is locked; this invitation cannot be accepted now.'},409)
     }
     const status=decision==='accept'?'accepted':'declined'
-    await user.sql.transaction([
-      user.sql`UPDATE team_invitations SET status=${status}::invitation_status WHERE id=${invitationId} AND invitee_user_id=${user.id} AND status='pending'`,
-      ...(decision==='accept'?[user.sql`INSERT INTO team_members(team_id,user_id,role) VALUES(${rows[0].team_id},${user.id},'member') ON CONFLICT(team_id,user_id) DO NOTHING`]:[]),
-    ])
+    if(decision==='accept'){
+      const accepted=await user.sql`WITH changed AS (
+        UPDATE team_invitations SET status='accepted' WHERE id=${invitationId} AND invitee_user_id=${user.id} AND status='pending' RETURNING team_id
+      )
+      INSERT INTO team_members(team_id,user_id,role)
+      SELECT team_id,${user.id},'member'::team_member_role FROM changed
+      ON CONFLICT(team_id,user_id) DO NOTHING RETURNING team_id`
+      if(!accepted[0])return json({error:'INVITATION_ALREADY_PROCESSED'},409)
+    }else{
+      const declined=await user.sql`UPDATE team_invitations SET status='declined' WHERE id=${invitationId} AND invitee_user_id=${user.id} AND status='pending' RETURNING id`
+      if(!declined[0])return json({error:'INVITATION_ALREADY_PROCESSED'},409)
+    }
     return json({ok:true,status})
   }
   if(body.action==='remove_member'){
@@ -110,10 +118,12 @@ export default async function handler(request: Request): Promise<Response> {
     if(locked[0])return json({error:'ROSTER_LOCKED'},409)
     const member=await user.sql`SELECT user_id FROM team_members WHERE team_id=${teamId} AND user_id=${targetId} LIMIT 1`
     if(!member[0])return json({error:'TEAM_MEMBER_NOT_FOUND'},404)
-    await user.sql.transaction([
-      user.sql`UPDATE teams SET captain_user_id=${targetId} WHERE id=${teamId} AND captain_user_id=${user.id}`,
-      user.sql`UPDATE team_members SET role=CASE WHEN user_id=${targetId} THEN 'captain'::team_member_role ELSE 'member'::team_member_role END WHERE team_id=${teamId}`,
-    ])
+    const changed=await user.sql`WITH changed AS (
+      UPDATE teams SET captain_user_id=${targetId} WHERE id=${teamId} AND captain_user_id=${user.id} RETURNING id
+    )
+    UPDATE team_members SET role=CASE WHEN user_id=${targetId} THEN 'captain'::team_member_role ELSE 'member'::team_member_role END
+    WHERE team_id=${teamId} AND EXISTS(SELECT 1 FROM changed) RETURNING user_id`
+    if(!changed.length)return json({error:'TEAM_OWNERSHIP_CHANGED_REFRESH_REQUIRED'},409)
     await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data)
       VALUES(${randomUUID()},${user.id},'transfer_team_captain','team',${teamId},${JSON.stringify({newCaptainId:targetId})})`
     return json({ok:true})
