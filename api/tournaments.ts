@@ -7,14 +7,30 @@ export default async function handler(request: Request): Promise<Response> {
   if (!user) return json({ error: 'UNAUTHORIZED' }, 401)
 
   if (request.method === 'GET') {
-    const registrations = await user.sql`SELECT r.id,r.tournament_id,r.player_id,r.team_id,r.status,r.created_at,
-      t.title,t.slug,t.mode,t.format,t.starts_at,tm.id AS match_id,tm.title AS match_title,tm.scheduled_at AS match_scheduled_at,tm.room_id,tm.room_password
+    const registrations = await user.sql`SELECT r.id,r.tournament_id,r.player_id,r.team_id,r.status,r.checked_in_at,r.created_at,
+      t.title,t.slug,t.mode,t.format,t.starts_at,t.roster_locked,t.checkin_required,t.checkin_opens_at,t.checkin_closes_at,tm.id AS match_id,tm.title AS match_title,tm.scheduled_at AS match_scheduled_at,tm.room_id,tm.room_password
       FROM tournament_registrations r JOIN tournaments t ON t.id=r.tournament_id
       LEFT JOIN tournament_matches tm ON tm.tournament_id=t.id AND tm.room_published=true
       WHERE r.player_id=${user.id} OR r.team_id IN (SELECT team_id FROM team_members WHERE user_id=${user.id})
       ORDER BY r.created_at DESC LIMIT 100`
     const safeRegistrations = registrations.map(row => ({ ...row, room_id: decryptRoomCredential(row.room_id == null ? null : String(row.room_id)), room_password: decryptRoomCredential(row.room_password == null ? null : String(row.room_password)) }))
     return json({ registrations: safeRegistrations })
+  }
+  if (request.method === 'PATCH') {
+    let body: { action?: string; registrationId?: string }
+    try { body = await request.json() as typeof body } catch { return json({ error: 'INVALID_JSON' }, 400) }
+    if (body.action !== 'check_in' || !body.registrationId) return json({ error: 'INVALID_REGISTRATION_ACTION' }, 400)
+    const rows = await user.sql`SELECT r.id,r.status,t.checkin_required,t.checkin_opens_at,t.checkin_closes_at
+      FROM tournament_registrations r JOIN tournaments t ON t.id=r.tournament_id
+      WHERE r.id=${body.registrationId} AND (r.player_id=${user.id} OR r.team_id IN (SELECT team_id FROM team_members WHERE user_id=${user.id})) LIMIT 1`
+    const registration=rows[0]
+    if(!registration||registration.status!=='approved')return json({error:'APPROVED_REGISTRATION_REQUIRED'},409)
+    if(!registration.checkin_required)return json({error:'CHECKIN_NOT_REQUIRED'},409)
+    const now=Date.now()
+    if(registration.checkin_opens_at&&now<new Date(String(registration.checkin_opens_at)).getTime())return json({error:'CHECKIN_NOT_OPEN'},409)
+    if(registration.checkin_closes_at&&now>new Date(String(registration.checkin_closes_at)).getTime())return json({error:'CHECKIN_CLOSED'},409)
+    const updated=await user.sql`UPDATE tournament_registrations SET checked_in_at=COALESCE(checked_in_at,now()) WHERE id=${body.registrationId} RETURNING checked_in_at`
+    return json({ok:true,checkedInAt:updated[0]?.checked_in_at})
   }
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405)
 
@@ -24,11 +40,12 @@ export default async function handler(request: Request): Promise<Response> {
   const participation = body.participation?.toLowerCase() || 'solo'
   if (!tournamentId || !['solo','team'].includes(participation)) return json({ error: 'INVALID_REGISTRATION' }, 400)
 
-  const tournamentRows = await user.sql`SELECT id,status,format,capacity,registered_count,require_approval,
+  const tournamentRows = await user.sql`SELECT id,status,format,capacity,registered_count,require_approval,roster_locked,
     registration_open_at,registration_close_at FROM tournaments WHERE id=${tournamentId} LIMIT 1`
   const tournament = tournamentRows[0]
   if (!tournament) return json({ error: 'TOURNAMENT_NOT_FOUND' }, 404)
   if (tournament.status !== 'published') return json({ error: 'REGISTRATION_NOT_OPEN' }, 409)
+  if (tournament.roster_locked) return json({ error: 'ROSTER_LOCKED' }, 409)
   if (tournament.registration_open_at && new Date(String(tournament.registration_open_at)).getTime() > Date.now()) return json({ error: 'REGISTRATION_NOT_OPEN' }, 409)
   if (tournament.registration_close_at && new Date(String(tournament.registration_close_at)).getTime() <= Date.now()) return json({ error: 'REGISTRATION_CLOSED' }, 409)
   const isFull = Number(tournament.registered_count) >= Number(tournament.capacity)
