@@ -31,9 +31,14 @@ export default async function handler(request: Request): Promise<Response> {
           ORDER BY m.scheduled_at DESC NULLS LAST
           LIMIT 30`,
       sql`SELECT tm.id,tm.title,tm.scheduled_at,tm.status,tm.map_name,
-                 t.title AS tournament_title,t.mode AS mode,tm.result_published
+                 t.title AS tournament_title,t.mode AS mode,tm.result_published,
+                 t1.name AS team_one_name,t2.name AS team_two_name,
+                 CASE WHEN tm.result_published THEN tm.team_one_score ELSE null END AS team_one_score,
+                 CASE WHEN tm.result_published THEN tm.team_two_score ELSE null END AS team_two_score
           FROM tournament_matches tm
           JOIN tournaments t ON t.id=tm.tournament_id
+          LEFT JOIN teams t1 ON t1.id=tm.team_one_id
+          LEFT JOIN teams t2 ON t2.id=tm.team_two_id
           WHERE t.status <> 'draft' AND t.status <> 'archived'
           ORDER BY tm.scheduled_at DESC NULLS LAST
           LIMIT 60`,
