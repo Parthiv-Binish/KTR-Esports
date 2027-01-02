@@ -79,11 +79,18 @@ export default async function handler(request: Request): Promise<Response> {
   if(action==='approve_registration'||action==='reject_registration'){
     const registrationId=body.registrationId?.trim()
     if(!registrationId)return json({error:'REGISTRATION_REQUIRED'},400)
+    const current=await user.sql`SELECT id,tournament_id,status FROM tournament_registrations WHERE id=${registrationId} LIMIT 1`
+    if(!current[0]||!['pending','waitlisted'].includes(String(current[0].status)))return json({error:'REGISTRATION_NOT_REVIEWABLE'},409)
     const status=action==='approve_registration'?'approved':'rejected'
+    if(status==='approved'&&current[0].status==='waitlisted'){
+      const slot=await user.sql`UPDATE tournaments SET registered_count=registered_count+1,updated_at=now()
+        WHERE id=${current[0].tournament_id} AND registered_count<capacity RETURNING id`
+      if(!slot[0])return json({error:'TOURNAMENT_FULL'},409)
+    }
     const rows=await user.sql`UPDATE tournament_registrations SET status=${status}::registration_status
-      WHERE id=${registrationId} AND status='pending' RETURNING id,tournament_id`
-    if(!rows[0])return json({error:'PENDING_REGISTRATION_NOT_FOUND'},409)
-    if(status==='rejected')await user.sql`UPDATE tournaments SET registered_count=GREATEST(registered_count-1,0),updated_at=now() WHERE id=${rows[0].tournament_id}`
+      WHERE id=${registrationId} AND status=${current[0].status} RETURNING id,tournament_id`
+    if(!rows[0])return json({error:'REGISTRATION_CHANGED_REFRESH_REQUIRED'},409)
+    if(status==='rejected'&&current[0].status==='pending')await user.sql`UPDATE tournaments SET registered_count=GREATEST(registered_count-1,0),updated_at=now() WHERE id=${rows[0].tournament_id}`
     await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
       SELECT gen_random_uuid()::text,r.player_id,${status==='approved'?'Tournament entry approved':'Tournament entry declined'},
         ${status==='approved'?'Your tournament registration has been approved.':'Your tournament registration was not approved.'},'/account/tournaments'
@@ -92,8 +99,8 @@ export default async function handler(request: Request): Promise<Response> {
       SELECT gen_random_uuid()::text,tm.user_id,${status==='approved'?'Tournament entry approved':'Tournament entry declined'},
         ${status==='approved'?'Your team tournament registration has been approved.':'Your team tournament registration was not approved.'},'/account/tournaments'
       FROM tournament_registrations r JOIN team_members tm ON tm.team_id=r.team_id WHERE r.id=${registrationId} AND r.team_id IS NOT NULL`
-    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
-      VALUES(${randomUUID()},${user.id},${action},'tournament_registration',${registrationId},${JSON.stringify({status})},${body.reason||null})`
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,before_data,after_data,reason)
+      VALUES(${randomUUID()},${user.id},${action},'tournament_registration',${registrationId},${JSON.stringify({status:current[0].status})},${JSON.stringify({status})},${body.reason||null})`
     return json({ok:true,status})
   }
 
