@@ -43,15 +43,18 @@ export default async function handler(request: Request): Promise<Response> {
     if (action === 'approve' || action === 'reject') {
       if (current.review_status !== 'pending_review') return json({ error: 'BOOKING_ALREADY_REVIEWED' }, 409)
       const decision = action === 'approve' ? 'approved' : 'rejected'
-      await user.sql.transaction([
-        user.sql`UPDATE custom_bookings SET review_status=${decision}::booking_review_status,
-          player_decision_note=${body.playerNote?.trim().slice(0,500) || null},updated_at=now()
-          WHERE id=${bookingId} AND review_status='pending_review'`,
-        user.sql`INSERT INTO booking_reviews(id,booking_id,reviewer_user_id,decision,internal_note)
-          VALUES (${randomUUID()},${bookingId},${user.id},${decision}::booking_review_status,${body.internalNote?.trim().slice(0,1000) || null})`,
-        user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,before_data,after_data,reason)
-          VALUES (${auditId},${user.id},${action},'custom_booking',${bookingId},${JSON.stringify(current)},${JSON.stringify(nowState)},${body.internalNote?.trim().slice(0,1000) || null})`,
-      ])
+      const reviewRows = await user.sql`WITH changed AS (
+          UPDATE custom_bookings SET review_status=${decision}::booking_review_status,
+            player_decision_note=${body.playerNote?.trim().slice(0,500) || null},updated_at=now()
+          WHERE id=${bookingId} AND review_status='pending_review'
+          RETURNING id
+        )
+        INSERT INTO booking_reviews(id,booking_id,reviewer_user_id,decision,internal_note)
+        SELECT ${randomUUID()},id,${user.id},${decision}::booking_review_status,${body.internalNote?.trim().slice(0,1000) || null}
+        FROM changed RETURNING booking_id`
+      if (!reviewRows[0]) return json({ error: 'BOOKING_ALREADY_REVIEWED' }, 409)
+      await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,before_data,after_data,reason)
+        VALUES (${auditId},${user.id},${action},'custom_booking',${bookingId},${JSON.stringify(current)},${JSON.stringify(nowState)},${body.internalNote?.trim().slice(0,1000) || null})`
       return json({ ok: true, reviewStatus: decision })
     }
 
