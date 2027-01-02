@@ -17,3 +17,12 @@
 .form-error{color:#ff8d9b}.form-success{color:#8fe0b2}
 .account-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
 @media(max-width:560px){.auth-form{padding:22px 18px}.account-actions{flex-direction:column;align-items:stretch}}
+
+.public-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:980px}
+.public-card{min-width:0;padding:24px;background:linear-gradient(145deg,#15131a,#101015);border:1px solid #ffffff14}
+.public-card-top{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--pink2);font-size:8px;font-weight:800;letter-spacing:1.5px}
+.public-card-top b{color:#a9a3ae;font-size:8px;letter-spacing:1px}
+.public-card h2{font:800 31px/.98 'Barlow Condensed',sans-serif;margin:22px 0 12px;overflow-wrap:anywhere}
+.public-meta{font-size:9px;line-height:1.7;letter-spacing:.5px;color:#c5bdca;text-transform:uppercase}
+.public-detail{font-size:11px;line-height:1.7;color:var(--muted);margin:12px 0 0}
+@media(max-width:650px){.public-grid{grid-template-columns:1fr}.public-card{padding:20px}.public-card h2{font-size:27px}}
