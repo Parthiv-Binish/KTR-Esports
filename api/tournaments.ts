@@ -36,11 +36,11 @@ export default async function handler(request: Request): Promise<Response> {
   if (participation === 'solo') {
     const profile = await user.sql`SELECT user_id FROM player_profiles WHERE user_id=${user.id} LIMIT 1`
     if (!profile[0]) return json({ error: 'PROFILE_REQUIRED' }, 409)
-    if (tournament.format === 'team') return json({ error: 'TEAM_REGISTRATION_REQUIRED' }, 400)
+    if (tournament.format !== 'solo') return json({ error: 'TEAM_REGISTRATION_REQUIRED' }, 400)
     playerId = user.id
   } else {
     teamId = body.teamId?.trim() || null
-    if (!teamId || tournament.format !== 'team') return json({ error: 'INVALID_TEAM_REGISTRATION' }, 400)
+    if (!teamId || tournament.format === 'solo') return json({ error: 'INVALID_TEAM_REGISTRATION' }, 400)
     const team = await user.sql`SELECT id,name FROM teams WHERE id=${teamId} AND captain_user_id=${user.id} LIMIT 1`
     if (!team[0]) return json({ error: 'TEAM_CAPTAIN_REQUIRED' }, 403)
     const members = await user.sql`SELECT user_id FROM team_members WHERE team_id=${teamId} ORDER BY joined_at`
