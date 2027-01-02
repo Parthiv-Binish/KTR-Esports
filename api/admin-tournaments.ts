@@ -126,6 +126,33 @@ export default async function handler(request: Request): Promise<Response> {
     return json({ok:true,version})
   }
 
+  if(action==='save_team_stats'){
+    const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
+    const teamId=(body as typeof body & {teamId?:string}).teamId?.trim()
+    const kills=Number((body as typeof body & {kills?:number}).kills)
+    const placement=Number((body as typeof body & {placement?:number}).placement)
+    if(!tournamentId||!matchId||!teamId||!Number.isInteger(kills)||kills<0||kills>999||!Number.isInteger(placement)||placement<1||placement>100)return json({error:'INVALID_TEAM_STATS'},400)
+    const match=await user.sql`SELECT id FROM tournament_matches WHERE id=${matchId} AND tournament_id=${tournamentId} LIMIT 1`
+    if(!match[0])return json({error:'TOURNAMENT_MATCH_NOT_FOUND'},404)
+    const entrant=await user.sql`SELECT team_id FROM tournament_registrations WHERE tournament_id=${tournamentId} AND team_id=${teamId} AND status='approved' LIMIT 1`
+    if(!entrant[0])return json({error:'TEAM_NOT_APPROVED_ENTRANT'},403)
+    const rules=await user.sql`SELECT kill_points,placement_points FROM scoring_rules WHERE tournament_id=${tournamentId} AND active=true ORDER BY version DESC LIMIT 1`
+    if(!rules[0])return json({error:'SCORING_RULES_REQUIRED'},409)
+    const placementMap=(rules[0].placement_points||{}) as Record<string,number>
+    const killPoints=kills*Number(rules[0].kill_points)
+    const placementPoints=Number(placementMap[String(placement)]||0)
+    const totalPoints=killPoints+placementPoints
+    await user.sql`INSERT INTO match_team_results(id,tournament_match_id,team_id,placement,kills,placement_points,kill_points,total_points,entered_by,verified)
+      VALUES(${randomUUID()},${matchId},${teamId},${placement},${kills},${placementPoints},${killPoints},${totalPoints},${user.id},false)
+      ON CONFLICT(tournament_match_id,team_id) DO UPDATE SET placement=EXCLUDED.placement,kills=EXCLUDED.kills,
+        placement_points=EXCLUDED.placement_points,kill_points=EXCLUDED.kill_points,total_points=EXCLUDED.total_points,
+        entered_by=EXCLUDED.entered_by,verified=false`
+    await user.sql`UPDATE tournament_matches SET results_verified=false,results_verified_by=null,results_verified_at=null,result_published=false,status='completed' WHERE id=${matchId}`
+    await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
+      VALUES(${randomUUID()},${user.id},'save_team_stats','tournament_match',${matchId},${JSON.stringify({teamId,kills,placement,killPoints,placementPoints,totalPoints})},${body.reason||null})`
+    return json({ok:true,killPoints,placementPoints,totalPoints})
+  }
+
   if(action==='save_player_stats'){
     const matchId=(body as typeof body & {matchId?:string}).matchId?.trim()
     const playerId=(body as typeof body & {playerId?:string}).playerId?.trim()
