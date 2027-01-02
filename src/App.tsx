@@ -298,7 +298,7 @@ function AdminPage(){
     catch(err){setError(err instanceof Error?err.message:'Operation failed.')}
     finally{setBusy('')}
   }
-  return <main className="inner-page admin-page"><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
+  return <main className="inner-page admin-page"><div className="admin-subnav"><Link to="/admin/tournaments">TOURNAMENT MANAGEMENT</Link><span>BOOKING OPERATIONS</span></div><div className="eyebrow">KTR OPERATIONS / RESTRICTED</div><h1>BOOKING <em>CONTROL.</em></h1><p className="inner-intro">Review every request manually. Super Chat context is evidence for review, not automatic approval. Internal notes are recorded for audit and are not shown to players.</p>
     {error&&<div className="notice admin-notice"><Shield size={18}/>{error}</div>}
     {loading?<EmptyPanel title="Loading operations queue" detail="Checking your admin permissions and current requests."/>:bookings.length===0?<EmptyPanel title="No booking requests" detail="New player requests will appear in this queue."/>:<div className="admin-queue">{bookings.map(b=><article className="admin-booking" key={b.id}>
       <div className="admin-booking-head"><div><span className="tag tag-pink">{b.type.replaceAll('_',' ').toUpperCase()} REQUEST</span><h2>{b.format_label||'Custom match'} <small>#{b.id.slice(0,8)}</small></h2></div><div className="admin-state">{b.review_status.replaceAll('_',' ')}<br/>{b.match_status.replaceAll('_',' ')}</div></div>
@@ -319,6 +319,70 @@ function AdminPage(){
   </main>
 }
 
+type AdminTournament = {id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;require_approval:boolean;starts_at:string|null}
+type AdminRegistration = {id:string;tournament_id:string;status:string;tournament_title:string;display_name:string|null;free_fire_ign:string|null;free_fire_uid:string|null;team_name:string|null}
+
+function AdminTournamentsPage(){
+  const [tournaments,setTournaments]=useState<AdminTournament[]>([])
+  const [registrations,setRegistrations]=useState<AdminRegistration[]>([])
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const [title,setTitle]=useState('')
+  const [slug,setSlug]=useState('')
+  const [mode,setMode]=useState('br')
+  const [format,setFormat]=useState('squad')
+  const [capacity,setCapacity]=useState('48')
+  const [requireApproval,setRequireApproval]=useState(true)
+  const [startsAt,setStartsAt]=useState('')
+  const [openAt,setOpenAt]=useState('')
+  const [closeAt,setCloseAt]=useState('')
+  const [rules,setRules]=useState('')
+  async function load(){
+    try{const data=await apiRequest<{tournaments:AdminTournament[];registrations:AdminRegistration[]}>('/api/admin-tournaments');setTournaments(data.tournaments);setRegistrations(data.registrations);setError('')}
+    catch(err){setError(err instanceof Error?err.message:'Tournament operations unavailable.')}
+    finally{setLoading(false)}
+  }
+  useEffect(()=>{void load()},[])
+  async function create(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError('')
+    try{await apiRequest('/api/admin-tournaments',{method:'POST',body:JSON.stringify({title,slug,mode,format,capacity:Number(capacity),requireApproval,startsAt:startsAt||undefined,registrationOpenAt:openAt||undefined,registrationCloseAt:closeAt||undefined,rules})});setTitle('');setSlug('');await load()}
+    catch(err){setError(err instanceof Error?err.message:'Tournament could not be created.')}
+    finally{setBusy(false)}
+  }
+  async function act(body:Record<string,string>){
+    setBusy(true);setError('')
+    try{await apiRequest('/api/admin-tournaments',{method:'PATCH',body:JSON.stringify(body)});await load()}
+    catch(err){setError(err instanceof Error?err.message:'Operation failed.')}
+    finally{setBusy(false)}
+  }
+  return <main className="inner-page admin-page"><div className="eyebrow">KTR OPERATIONS / COMPETITIVE</div><h1>TOURNAMENT <em>DESK.</em></h1><p className="inner-intro">Create competitions as drafts, publish only when their rules and dates are ready, and review registrations separately.</p>
+    <div className="admin-subnav"><Link to="/admin">BOOKING OPERATIONS</Link><span>TOURNAMENTS</span></div>
+    {error&&<div className="notice admin-notice"><Shield size={18}/>{error}</div>}
+    <section className="admin-create"><div className="eyebrow">01 / CREATE COMPETITION</div><h2>NEW <em>TOURNAMENT.</em></h2>
+      <form className="admin-tournament-form" onSubmit={create}>
+        <label>TOURNAMENT TITLE<input required maxLength={120} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Competition name"/></label>
+        <label>URL SLUG<input value={slug} onChange={e=>setSlug(e.target.value)} placeholder="Generated from title if blank"/></label>
+        <label>GAME MODE<select value={mode} onChange={e=>setMode(e.target.value)}><option value="br">Battle Royale</option><option value="cs">Clash Squad</option></select></label>
+        <label>FORMAT<select value={format} onChange={e=>setFormat(e.target.value)}><option value="solo">Solo</option><option value="duo">Duo</option><option value="squad">Squad</option><option value="team">Team roster</option></select></label>
+        <label>CAPACITY<input type="number" min="1" max="1000" required value={capacity} onChange={e=>setCapacity(e.target.value)}/></label>
+        <label>START DATE<input type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label>
+        <label>REGISTRATION OPENS<input type="datetime-local" value={openAt} onChange={e=>setOpenAt(e.target.value)}/></label>
+        <label>REGISTRATION CLOSES<input type="datetime-local" value={closeAt} onChange={e=>setCloseAt(e.target.value)}/></label>
+        <label className="admin-check"><input type="checkbox" checked={requireApproval} onChange={e=>setRequireApproval(e.target.checked)}/> MANUAL REGISTRATION APPROVAL</label>
+        <label className="admin-wide">RULES / ELIGIBILITY<textarea maxLength={5000} value={rules} onChange={e=>setRules(e.target.value)} placeholder="Competition rules, eligibility and scoring notes"/></label>
+        <button className="button button-pink" disabled={busy}>SAVE TO DRAFTS <ArrowRight size={16}/></button>
+      </form>
+    </section>
+    <section className="admin-tournament-section"><div className="eyebrow">02 / COMPETITION CONTROL</div><h2>TOURNAMENT <em>REGISTER.</em></h2>
+      {loading?<EmptyPanel title="Loading tournaments" detail="Reading competition records."/>:tournaments.length===0?<EmptyPanel title="No tournaments created" detail="Create the first competition above."/>:<div className="public-grid">{tournaments.map(t=><article className="public-card" key={t.id}><div className="public-card-top"><span>{t.mode.toUpperCase()} · {t.format.toUpperCase()}</span><b>{t.status.toUpperCase()}</b></div><h2>{t.title}</h2><p className="public-meta">{t.registered_count} / {t.capacity} SLOTS · {t.require_approval?'MANUAL APPROVAL':'AUTO APPROVAL'}</p>{t.starts_at&&<p className="public-detail">{new Date(t.starts_at).toLocaleString()}</p>}<div className="admin-actions">{t.status==='draft'&&<button className="button button-pink" disabled={busy} onClick={()=>void act({action:'publish',tournamentId:t.id})}>PUBLISH</button>}{t.status==='published'&&<button className="button button-outline" disabled={busy} onClick={()=>void act({action:'close',tournamentId:t.id})}>CLOSE REGISTRATION</button>}</div></article>)}</div>}
+    </section>
+    <section className="admin-tournament-section"><div className="eyebrow">03 / REGISTRATION DESK</div><h2>PLAYER <em>ENTRIES.</em></h2>
+      {registrations.filter(r=>r.status==='pending').length===0?<EmptyPanel title="No pending registrations" detail="New competition entries awaiting review will appear here."/>:<div className="admin-queue">{registrations.filter(r=>r.status==='pending').map(r=><article className="admin-booking" key={r.id}><div className="admin-booking-head"><div><span className="tag tag-pink">{r.tournament_title}</span><h2>{r.team_name||r.display_name||r.free_fire_ign||'Player entry'}</h2></div><div className="admin-state">PENDING</div></div><p className="public-meta">{r.free_fire_uid?'UID '+r.free_fire_uid:''}</p><div className="admin-actions"><button className="button button-pink" disabled={busy} onClick={()=>void act({action:'approve_registration',registrationId:r.id})}>APPROVE ENTRY</button><button className="button button-outline" disabled={busy} onClick={()=>void act({action:'reject_registration',registrationId:r.id})}>REJECT ENTRY</button></div></article>)}</div>}
+    </section>
+  </main>
+}
+
 function App() {
   return <div className="app-shell"><Header/><Routes>
     <Route path="/" element={<Home/>}/>
@@ -333,6 +397,7 @@ function App() {
     <Route path="/account/book" element={<BookMatchPage/>}/>
     <Route path="/account/bookings" element={<MyBookingsPage/>}/>
     <Route path="/admin" element={<AdminPage/>}/>
+    <Route path="/admin/tournaments" element={<AdminTournamentsPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
   </Routes><footer className="site-footer"><Link to="/" className="footer-brand">KTR<span>.</span> ESPORTS</Link><span>COMPETE WITH CHARACTER.</span><span>© 2027 KANTHARI GAMING</span></footer></div>
 }
