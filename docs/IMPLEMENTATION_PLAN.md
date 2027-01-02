@@ -104,13 +104,10 @@ Implemented in the repository and connected to the live Neon schema:
 - Unit tests for room credential encryption; CI typecheck/build and unit-test workflow.
 
 Still required before calling the product complete:
-- End-to-end tests using real player and Super Admin sessions.
-- CS match/series score entry and team-level standings.
-- Roster lock/check-in, waitlist and dispute/no-show handling.
-- Announcements, notifications and audit-log browsing UI.
-- Full reschedule, cancellation and room credential revocation flows.
-- Accessibility and device/browser QA.
-- Vercel deployment build and production smoke tests.
-- Final confirmation that the existing Super Admin role maps to the intended account.
+- End-to-end browser tests using real player and Super Admin sessions.
+- Accessibility, mobile and browser QA.
+- Confirm the correct Super Admin identity and validate role assignments with the owner.
+- Vercel deployment and production smoke tests; deployment is currently blocked by the daily deployment quota.
+
 
 This snapshot deliberately distinguishes code and database implementation from features that still need end-to-end verification.
