@@ -57,6 +57,15 @@ These are existing database records, not generated frontend fixtures. Preserve t
 
 The existing schema uses text IDs and lowercase enum values. Do not assume the UUID IDs or uppercase enum labels from the archived bootstrap proposal.
 
+## Applied additive migrations
+
+The following migrations were first applied to a Neon child branch, verified, then applied to the live default branch:
+
+- `0002_result_verification_and_history`: result verification fields, version tracking, revision snapshots and unique tournament registration indexes.
+- `0003_tournament_result_verification`: separate verification fields for tournament matches.
+
+The live `schema_migrations` table records both versions. Existing player, booking, team and tournament records were preserved.
+
 ## Required safeguards before any schema write
 
 1. Create a Neon child branch from the live default branch.
@@ -67,4 +76,4 @@ The existing schema uses text IDs and lowercase enum values. Do not assume the U
 
 ## Known application gap
 
-The Vite UI and API must be aligned to this schema. Authentication must derive the current user from a verified Neon Auth session/JWT; never trust a client-supplied user ID or role. Admin authorization must be checked against `user_roles` on the server. Public API responses must select only published fields and must never include room credentials or internal review notes.
+The Vite UI and API are being aligned to this schema. Room IDs and passwords are now encrypted with AES-256-GCM before they are stored in the existing text columns; only the booking owner or approved tournament entrants receive credentials after an admin publishes them. Authentication must derive the current user from a verified Neon Auth session/JWT; never trust a client-supplied user ID or role. Admin authorization must be checked against `user_roles` on the server. Public API responses must select only published fields and must never include room credentials or internal review notes.
