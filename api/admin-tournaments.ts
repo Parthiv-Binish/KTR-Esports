@@ -70,6 +70,9 @@ export default async function handler(request: Request): Promise<Response> {
     if(!rows[0])return json({error:'TOURNAMENT_NOT_FOUND'},404)
     await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
       VALUES(${randomUUID()},${user.id},${action},'tournament',${tournamentId},${JSON.stringify({status})},${body.reason||null})`
+    if(action==='publish')await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+      SELECT ${randomUUID()},r.player_id,'Tournament registration is open','A KTR tournament is now open for registration. Explore the tournament hub.','/tournaments'
+      FROM tournament_registrations r WHERE r.tournament_id=${tournamentId} AND r.player_id IS NOT NULL AND r.status='approved'`
     return json({ok:true,status})
   }
 
@@ -81,6 +84,14 @@ export default async function handler(request: Request): Promise<Response> {
       WHERE id=${registrationId} AND status='pending' RETURNING id,tournament_id`
     if(!rows[0])return json({error:'PENDING_REGISTRATION_NOT_FOUND'},409)
     if(status==='rejected')await user.sql`UPDATE tournaments SET registered_count=GREATEST(registered_count-1,0),updated_at=now() WHERE id=${rows[0].tournament_id}`
+    await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+      SELECT ${randomUUID()},r.player_id,${status==='approved'?'Tournament entry approved':'Tournament entry declined'},
+        ${status==='approved'?'Your tournament registration has been approved.':'Your tournament registration was not approved.'},'/account/tournaments'
+      FROM tournament_registrations r WHERE r.id=${registrationId} AND r.player_id IS NOT NULL
+      UNION ALL
+      SELECT ${randomUUID()},tm.user_id,${status==='approved'?'Tournament entry approved':'Tournament entry declined'},
+        ${status==='approved'?'Your team tournament registration has been approved.':'Your team tournament registration was not approved.'},'/account/tournaments'
+      FROM tournament_registrations r JOIN team_members tm ON tm.team_id=r.team_id WHERE r.id=${registrationId} AND r.team_id IS NOT NULL`
     await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
       VALUES(${randomUUID()},${user.id},${action},'tournament_registration',${registrationId},${JSON.stringify({status})},${body.reason||null})`
     return json({ok:true,status})
@@ -243,6 +254,12 @@ export default async function handler(request: Request): Promise<Response> {
     const match=await user.sql`SELECT id FROM tournament_matches WHERE id=${matchId} AND tournament_id=${tournamentId} LIMIT 1`
     if(!match[0])return json({error:'TOURNAMENT_MATCH_NOT_FOUND'},404)
     await user.sql`UPDATE tournament_matches SET room_id=${encryptRoomCredential(roomId)},room_password=${encryptRoomCredential(roomPassword)},room_published=${publish} WHERE id=${matchId}`
+    if(publish)await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+      SELECT ${randomUUID()},r.player_id,'Tournament room access is ready','The tournament room details have been published. Open your tournament registrations.','/account/tournaments'
+      FROM tournament_registrations r WHERE r.tournament_id=${tournamentId} AND r.player_id IS NOT NULL AND r.status='approved'
+      UNION ALL
+      SELECT ${randomUUID()},tm.user_id,'Tournament room access is ready','The tournament room details have been published. Open your tournament registrations.','/account/tournaments'
+      FROM tournament_registrations r JOIN team_members tm ON tm.team_id=r.team_id WHERE r.tournament_id=${tournamentId} AND r.team_id IS NOT NULL AND r.status='approved'`
     await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data)
       VALUES(${randomUUID()},${user.id},'set_tournament_room','tournament_match',${matchId},${JSON.stringify({published:publish})})`
     return json({ok:true,roomPublished:publish})
@@ -256,6 +273,12 @@ export default async function handler(request: Request): Promise<Response> {
     if(!rows[0])return json({error:'MATCH_MUST_BE_VERIFIED'},409)
     await user.sql`INSERT INTO admin_audit_logs(id,actor_user_id,action,resource_type,resource_id,after_data,reason)
       VALUES(${randomUUID()},${user.id},'publish_tournament_match','tournament_match',${matchId},${JSON.stringify({published:true})},${body.reason||null})`
+    await user.sql`INSERT INTO notifications(id,user_id,title,body,href)
+      SELECT ${randomUUID()},r.player_id,'Tournament results published','Verified match standings have been published.','/account/tournaments'
+      FROM tournament_registrations r WHERE r.tournament_id=${tournamentId} AND r.player_id IS NOT NULL AND r.status='approved'
+      UNION ALL
+      SELECT ${randomUUID()},tm.user_id,'Tournament results published','Verified match standings have been published.','/account/tournaments'
+      FROM tournament_registrations r JOIN team_members tm ON tm.team_id=r.team_id WHERE r.tournament_id=${tournamentId} AND r.team_id IS NOT NULL AND r.status='approved'`
     return json({ok:true,published:true})
   }
 
