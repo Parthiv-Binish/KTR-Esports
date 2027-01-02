@@ -188,7 +188,7 @@ function AccountPage() {
     navigate('/')
   }
   if (loading || !user) return <main className="inner-page"><div className="eyebrow">PLAYER ACCESS</div><h1>LOADING <em>PROFILE.</em></h1></main>
-  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / KTR</div><h1>WELCOME BACK, <em>{user.name?.toUpperCase() || 'PLAYER'}.</em></h1><p className="inner-intro">{user.email}</p><div className="notice"><Shield size={18}/> Your account session is active. Complete your player profile before entering tournaments or requesting a custom match.</div><div className="account-actions"><Link to="/account/profile" className="button button-pink">PLAYER PROFILE <ArrowRight size={16}/></Link><Link to="/account/book" className="button button-outline">BOOK A MATCH</Link><Link to="/account/bookings" className="button button-outline">MY BOOKINGS</Link><Link to="/account/teams" className="button button-outline">MY TEAMS</Link><button className="button button-outline" onClick={signOut}>SIGN OUT</button></div></main>
 }
 type PlayerProfile = { display_name: string; free_fire_ign: string | null; free_fire_uid: string | null; avatar_url: string | null; bio: string | null }
 
@@ -319,6 +319,32 @@ function AdminPage(){
   </main>
 }
 
+type PlayerTeam={id:string;name:string;tag:string|null;description:string|null;member_count:number;is_captain:boolean}
+type TeamInvite={id:string;team_id:string;status:string;created_at:string;team_name:string;inviter_name:string|null}
+
+function AccountTeamsPage(){
+  const navigate=useNavigate()
+  const [teams,setTeams]=useState<PlayerTeam[]>([])
+  const [invitations,setInvitations]=useState<TeamInvite[]>([])
+  const [name,setName]=useState('')
+  const [tag,setTag]=useState('')
+  const [description,setDescription]=useState('')
+  const [inviteUid,setInviteUid]=useState<Record<string,string>>({})
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  async function load(){try{const data=await apiRequest<{teams:PlayerTeam[];invitations:TeamInvite[]}>('/api/teams');setTeams(data.teams);setInvitations(data.invitations);setError('')}catch(err){setError(err instanceof Error?err.message:'Team data unavailable.');navigate('/login',{replace:true})}}
+  useEffect(()=>{void load()},[navigate])
+  async function action(body:Record<string,string>){setBusy(true);setError('');try{await apiRequest('/api/teams',{method:'POST',body:JSON.stringify(body)});await load()}catch(err){setError(err instanceof Error?err.message:'Team operation failed.')}finally{setBusy(false)}}
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / TEAM NETWORK</div><h1>BUILD YOUR <em>SQUAD.</em></h1><p className="inner-intro">Create a team, invite players by their Free Fire UID and accept invitations. Team registration is available for Duo, Squad and Team tournaments.</p>
+    {error&&<div className="notice"><Shield size={18}/>{error}</div>}
+    <form className="auth-form" onSubmit={e=>{e.preventDefault();void action({action:'create',name,tag,description}).then(()=>{setName('');setTag('');setDescription('')})}}>
+      <strong>CREATE A TEAM</strong><label>TEAM NAME<input required minLength={2} maxLength={40} value={name} onChange={e=>setName(e.target.value)}/></label><label>TEAM TAG<input maxLength={6} value={tag} onChange={e=>setTag(e.target.value)}/></label><label>DESCRIPTION<input maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label><button className="button button-pink" disabled={busy}>CREATE TEAM <ArrowRight size={16}/></button>
+    </form>
+    <section className="team-list-section"><div className="eyebrow">YOUR TEAMS</div>{teams.length===0?<EmptyPanel title="No teams yet" detail="Create a team or accept an invitation to get started."/>:<div className="public-grid">{teams.map(t=><article className="public-card" key={t.id}><div className="public-card-top"><span>{t.tag||'KTR TEAM'}</span><b>{t.is_captain?'CAPTAIN':'MEMBER'}</b></div><h2>{t.name}</h2><p className="public-meta">{t.member_count} MEMBERS</p>{t.description&&<p className="public-detail">{t.description}</p>}{t.is_captain&&<div className="admin-actions"><input aria-label="Free Fire UID to invite" value={inviteUid[t.id]||''} onChange={e=>setInviteUid({...inviteUid,[t.id]:e.target.value})} placeholder="Player Free Fire UID"/><button className="button button-outline" disabled={busy||!inviteUid[t.id]} onClick={()=>void action({action:'invite',teamId:t.id,freeFireUid:inviteUid[t.id]})}>INVITE PLAYER</button></div>}</article>)}</div>}</section>
+    <section className="team-list-section"><div className="eyebrow">PENDING INVITATIONS</div>{invitations.length===0?<EmptyPanel title="No pending invitations" detail="Invitations sent to your account will appear here."/>:<div className="admin-queue">{invitations.map(i=><article className="admin-booking" key={i.id}><h2>{i.team_name}</h2><p className="public-meta">Invited by {i.inviter_name||'Team captain'}</p><div className="admin-actions"><button className="button button-pink" disabled={busy} onClick={()=>void action({action:'respond',invitationId:i.id,name:'accept'})}>ACCEPT</button><button className="button button-outline" disabled={busy} onClick={()=>void action({action:'respond',invitationId:i.id,name:'decline'})}>DECLINE</button></div></article>)}</div>}</section>
+  </main>
+}
+
 type AdminTournament = {id:string;title:string;slug:string;description:string|null;mode:string;format:string;status:string;capacity:number;registered_count:number;require_approval:boolean;starts_at:string|null}
 type AdminRegistration = {id:string;tournament_id:string;status:string;tournament_title:string;display_name:string|null;free_fire_ign:string|null;free_fire_uid:string|null;team_name:string|null}
 
@@ -431,6 +457,7 @@ function App() {
     <Route path="/account/profile" element={<ProfilePage/>}/>
     <Route path="/account/book" element={<BookMatchPage/>}/>
     <Route path="/account/bookings" element={<MyBookingsPage/>}/>
+    <Route path="/account/teams" element={<AccountTeamsPage/>}/>
     <Route path="/admin" element={<AdminPage/>}/>
     <Route path="/admin/tournaments" element={<AdminTournamentsPage/>}/>
     <Route path="*" element={<main className="inner-page"><div className="eyebrow">404 / OFF ROUTE</div><h1>PAGE NOT <em>FOUND.</em></h1><p className="inner-intro">This destination is not available.</p><Link to="/" className="button button-pink">RETURN HOME <ArrowRight size={16}/></Link></main>}/>
