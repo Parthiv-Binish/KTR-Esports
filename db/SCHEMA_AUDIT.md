@@ -63,6 +63,7 @@ The following migrations were first applied to a Neon child branch, verified, th
 
 - `0002_result_verification_and_history`: result verification fields, version tracking, revision snapshots and unique tournament registration indexes.
 - `0003_tournament_result_verification`: separate verification fields for tournament matches.
+- `0004_player_and_team_integrity`: unique Free Fire UID and outstanding team-invitation indexes.
 
 The live `schema_migrations` table records both versions. Existing player, booking, team and tournament records were preserved.
 
