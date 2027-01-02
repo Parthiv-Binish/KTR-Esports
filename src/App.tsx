@@ -433,6 +433,27 @@ function AdminAnnouncementsPage(){
   </main>
 }
 
+type EligibleDispute={id:string;title:string;match_id:string|null;match_title:string|null}
+type PlayerDispute={id:string;tournament_title:string;match_title:string|null;category:string;description:string;status:string;resolution:string|null;created_at:string}
+function TournamentDisputesPage(){
+  const navigate=useNavigate()
+  const [eligible,setEligible]=useState<EligibleDispute[]>([])
+  const [disputes,setDisputes]=useState<PlayerDispute[]>([])
+  const [tournamentId,setTournamentId]=useState('')
+  const [matchId,setMatchId]=useState('')
+  const [category,setCategory]=useState('RESULT')
+  const [description,setDescription]=useState('')
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  async function load(){try{const d=await apiRequest<{eligible:EligibleDispute[];disputes:PlayerDispute[]}>('/api/tournament-disputes');setEligible(d.eligible);setDisputes(d.disputes);if(!tournamentId&&d.eligible[0])setTournamentId(d.eligible[0].id)}catch(e){setError(e instanceof Error?e.message:'Dispute desk unavailable.');navigate('/login',{replace:true})}}
+  useEffect(()=>{void load()},[navigate])
+  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');try{await apiRequest('/api/tournament-disputes',{method:'POST',body:JSON.stringify({tournamentId,matchId:matchId||undefined,category,description})});setDescription('');await load()}catch(err){setError(err instanceof Error?err.message:'Dispute could not be submitted.')}finally{setBusy(false)}}
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / COMPETITION INTEGRITY</div><h1>DISPUTE <em>DESK.</em></h1><p className="inner-intro">Raise a result dispute, report player conduct or report a no-show. Only approved tournament entrants can submit reports.</p>{error&&<div className="notice"><Shield size={18}/>{error}</div>}
+    <form className="auth-form" onSubmit={submit}><strong>SUBMIT A REPORT</strong><label>TOURNAMENT<select required value={tournamentId} onChange={e=>{setTournamentId(e.target.value);setMatchId('')}}>{eligible.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label><label>MATCH (OPTIONAL)<select value={matchId} onChange={e=>setMatchId(e.target.value)}><option value="">General tournament issue</option>{eligible.filter(e=>e.id===tournamentId&&e.match_id).map(e=><option key={e.match_id} value={e.match_id!}>{e.match_title}</option>)}</select></label><label>REPORT TYPE<select value={category} onChange={e=>setCategory(e.target.value)}><option value="RESULT">Result dispute</option><option value="PLAYER">Player conduct</option><option value="NO_SHOW">No-show report</option><option value="OTHER">Other issue</option></select></label><label>DETAILS<textarea required minLength={10} maxLength={2000} rows={6} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Describe the issue clearly and include relevant match context."/></label><button className="button button-pink" disabled={busy||!tournamentId}>SUBMIT FOR REVIEW</button></form>
+    <section className="team-list-section"><div className="eyebrow">YOUR REPORT HISTORY</div>{disputes.length===0?<EmptyPanel title="No reports submitted" detail="Your tournament reports and resolutions will appear here."/>:<div className="admin-queue">{disputes.map(d=><article className="admin-booking" key={d.id}><div className="admin-booking-head"><h2>{d.tournament_title}</h2><div className="admin-state">{d.status.toUpperCase()}</div></div><p className="public-meta">{d.category.replaceAll('_',' ')} · {d.match_title||'Tournament-wide'}</p><p className="public-detail">{d.description}</p>{d.resolution&&<p className="public-detail">Resolution: {d.resolution}</p>}</article>)}</div>}</section>
+  </main>
+}
+
 type PlayerNotification={id:string;title:string;body:string;href:string|null;read_at:string|null;created_at:string}
 function NotificationsPage(){
   const navigate=useNavigate()
@@ -450,14 +471,15 @@ function NotificationsPage(){
   </main>
 }
 
-type PlayerRegistration={id:string;tournament_id:string;status:string;title:string;slug:string;mode:string;format:string;starts_at:string|null;match_id:string|null;match_title:string|null;match_scheduled_at:string|null;room_id:string|null;room_password:string|null}
+type PlayerRegistration={id:string;tournament_id:string;status:string;title:string;slug:string;mode:string;format:string;starts_at:string|null;match_id:string|null;match_title:string|null;match_scheduled_at:string|null;room_id:string|null;room_password:string|null;checked_in_at:string|null;roster_locked:boolean;checkin_required:boolean;checkin_opens_at:string|null;checkin_closes_at:string|null}
 function MyTournamentsPage(){
   const navigate=useNavigate()
   const [items,setItems]=useState<PlayerRegistration[]>([])
   const [loading,setLoading]=useState(true)
   useEffect(()=>{apiRequest<{registrations:PlayerRegistration[]}>('/api/tournaments').then(data=>setItems(data.registrations)).catch(()=>navigate('/login',{replace:true})).finally(()=>setLoading(false))},[navigate])
-  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / COMPETITIVE</div><h1>MY <em>TOURNAMENTS.</em></h1><p className="inner-intro">Track solo entries, team registrations and approval status.</p>
-    {loading?<EmptyPanel title="Loading registrations" detail="Retrieving your tournament activity."/>:items.length===0?<EmptyPanel title="No tournament entries yet" detail="Explore the tournament hub and register for an open competition."/>:<div className="public-grid">{items.map(r=><article className="public-card" key={r.id}><div className="public-card-top"><span>{r.mode.toUpperCase()} · {r.format.toUpperCase()}</span><b>{r.status.toUpperCase()}</b></div><h2>{r.title}</h2>{r.starts_at&&<p className="public-detail">{new Date(r.starts_at).toLocaleString()}</p>}<Link to={`/tournaments/${r.slug}`} className="mini-link">VIEW TOURNAMENT <ArrowRight size={14}/></Link>{r.match_title&&<p className="public-detail">{r.match_title}{r.match_scheduled_at?' · '+new Date(r.match_scheduled_at).toLocaleString():''}</p>}{r.room_id&&<div className="credential-panel"><strong>TOURNAMENT ROOM ACCESS</strong><p>Room ID: {r.room_id}</p><p>Password: {r.room_password}</p></div>}</article>)}</div>}
+  async function checkIn(id:string){try{await apiRequest('/api/tournaments',{method:'PATCH',body:JSON.stringify({action:'check_in',registrationId:id})});setItems(current=>current.map(r=>r.id===id?{...r,checked_in_at:new Date().toISOString()}:r))}catch(err){alert(err instanceof Error?err.message:'Check-in unavailable.')}}
+  return <main className="inner-page"><div className="eyebrow">PLAYER PORTAL / COMPETITIVE</div><h1>MY <em>TOURNAMENTS.</em></h1><p className="inner-intro">Track solo entries, team registrations, check-in status and room access. <Link to="/account/disputes" className="mini-link">OPEN DISPUTE DESK <ArrowRight size={14}/></Link></p>
+    {loading?<EmptyPanel title="Loading registrations" detail="Retrieving your tournament activity."/>:items.length===0?<EmptyPanel title="No tournament entries yet" detail="Explore the tournament hub and register for an open competition."/>:<div className="public-grid">{items.map(r=><article className="public-card" key={r.id}><div className="public-card-top"><span>{r.mode.toUpperCase()} · {r.format.toUpperCase()}</span><b>{r.status.toUpperCase()}</b></div><h2>{r.title}</h2>{r.starts_at&&<p className="public-detail">{new Date(r.starts_at).toLocaleString()}</p>}<p className="public-meta">ROSTER {r.roster_locked?'LOCKED':'OPEN'} · CHECK-IN {r.checkin_required?(r.checked_in_at?'CONFIRMED':'REQUIRED'):'NOT REQUIRED'}</p>{r.checkin_required&&r.status==='approved'&&!r.checked_in_at&&<button className="button button-outline" onClick={()=>void checkIn(r.id)}>CHECK IN</button>}<Link to={`/tournaments/${r.slug}`} className="mini-link">VIEW TOURNAMENT <ArrowRight size={14}/></Link>{r.match_title&&<p className="public-detail">{r.match_title}{r.match_scheduled_at?' · '+new Date(r.match_scheduled_at).toLocaleString():''}</p>}{r.room_id&&<div className="credential-panel"><strong>TOURNAMENT ROOM ACCESS</strong><p>Room ID: {r.room_id}</p><p>Password: {r.room_password}</p></div>}</article>)}</div>}
   </main>
 }
 
@@ -637,6 +659,7 @@ function App() {
     <Route path="/account/teams" element={<AccountTeamsPage/>}/>
     <Route path="/account/tournaments" element={<MyTournamentsPage/>}/>
     <Route path="/account/notifications" element={<NotificationsPage/>}/>
+    <Route path="/account/disputes" element={<TournamentDisputesPage/>}/>
     <Route path="/announcements" element={<AnnouncementsPage/>}/>
     <Route path="/admin/announcements" element={<AdminAnnouncementsPage/>}/>
     <Route path="/admin/audit" element={<AdminAuditPage/>}/>
